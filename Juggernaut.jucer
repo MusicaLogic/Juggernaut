@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<JUCERPROJECT id="JRhW3h" name="Juggernaut" projectType="audioplug" useAppConfig="0"
+              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" companyName="MusicaLogic"
+              pluginVST3Category="Distortion" pluginAAXCategory="0">
+  <MAINGROUP id="oZQCAJ" name="Juggernaut">
+    <GROUP id="{4D74448F-910A-18C4-958D-58F6C6A4FBC1}" name="Source">
+      <GROUP id="{3F15E576-0AFA-8E28-9955-327852E46275}" name="State">
+        <FILE id="AoVaeB" name="EQState.h" compile="0" resource="0" file="Source/State/EQState.h"/>
+      </GROUP>
+      <GROUP id="{A20A1AB8-F456-001A-38A1-CF4768974A82}" name="DSP">
+        <FILE id="lvxKpf" name="EQConstants.h" compile="0" resource="0" file="Source/DSP/EQConstants.h"/>
+        <FILE id="hsCzLF" name="GraphicEQ.h" compile="0" resource="0" file="Source/DSP/GraphicEQ.h"/>
+        <FILE id="RU7ies" name="HypeClipper.h" compile="0" resource="0" file="Source/DSP/HypeClipper.h"/>
+        <FILE id="Ne6MIg" name="LevelMeter.h" compile="0" resource="0" file="Source/DSP/LevelMeter.h"/>
+        <FILE id="OKczS4" name="ParametricEQ.h" compile="0" resource="0" file="Source/DSP/ParametricEQ.h"/>
+        <FILE id="vE7nSs" name="SagEnvelope.h" compile="0" resource="0" file="Source/DSP/SagEnvelope.h"/>
+        <FILE id="oTklzq" name="SpectrumAnalyzer.cpp" compile="1" resource="0"
+              file="Source/DSP/SpectrumAnalyzer.cpp"/>
+        <FILE id="WEJTWI" name="SpectrumAnalyzer.h" compile="0" resource="0"
+              file="Source/DSP/SpectrumAnalyzer.h"/>
+        <FILE id="vt9Dg4" name="SpectrumBands.h" compile="0" resource="0" file="Source/DSP/SpectrumBands.h"/>
+        <FILE id="Fm5At2" name="SpectrumDataBuffer.h" compile="0" resource="0"
+              file="Source/DSP/SpectrumDataBuffer.h"/>
+        <FILE id="njru9o" name="TanhDistortion.h" compile="0" resource="0"
+              file="Source/DSP/TanhDistortion.h"/>
+      </GROUP>
+      <GROUP id="{DCAB7548-734E-078F-BA07-CD36FBBF3927}" name="UI">
+        <FILE id="Iy91oF" name="BandSelector.h" compile="0" resource="0" file="Source/UI/BandSelector.h"/>
+        <FILE id="HZ4bTm" name="EQBand.h" compile="0" resource="0" file="Source/UI/EQBand.h"/>
+        <FILE id="HLaX50" name="EQDrawingArea.cpp" compile="1" resource="0"
+              file="Source/UI/EQDrawingArea.cpp"/>
+        <FILE id="MQ9Wlt" name="EQDrawingArea.h" compile="0" resource="0" file="Source/UI/EQDrawingArea.h"/>
+        <FILE id="g6zX2a" name="HypeClipperComponent.cpp" compile="1" resource="0"
+              file="Source/UI/HypeClipperComponent.cpp"/>
+        <FILE id="m0YP37" name="HypeClipperComponent.h" compile="0" resource="0"
+              file="Source/UI/HypeClipperComponent.h"/>
+        <FILE id="zDzXJo" name="ParaNormalComponent.cpp" compile="1" resource="0"
+              file="Source/UI/ParaNormalComponent.cpp"/>
+        <FILE id="cfUca2" name="ParaNormalComponent.h" compile="0" resource="0"
+              file="Source/UI/ParaNormalComponent.h"/>
+        <FILE id="CWhgZY" name="TouchBand.h" compile="0" resource="0" file="Source/UI/TouchBand.h"/>
+      </GROUP>
+      <GROUP id="{7494524F-63F0-5186-B8B0-4DA1DCBEF797}" name="Style">
+        <FILE id="vdIeHN" name="VisualStyle.h" compile="0" resource="0" file="Source/Style/VisualStyle.h"/>
+      </GROUP>
+      <FILE id="Jj3ohl" name="PluginProcessor.cpp" compile="1" resource="0"
+            file="Source/PluginProcessor.cpp"/>
+      <FILE id="Heu4fP" name="PluginProcessor.h" compile="0" resource="0"
+            file="Source/PluginProcessor.h"/>
+      <FILE id="tGtQaY" name="PluginEditor.cpp" compile="1" resource="0"
+            file="Source/PluginEditor.cpp"/>
+      <FILE id="bgPPS2" name="PluginEditor.h" compile="0" resource="0" file="Source/PluginEditor.h"/>
+    </GROUP>
+  </MAINGROUP>
+  <MODULES>
+    <MODULE id="juce_audio_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_devices" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_formats" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_plugin_client" showAllCode="1" useLocalCopy="0"
+            useGlobalPath="1"/>
+    <MODULE id="juce_audio_processors" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_audio_processors_headless" showAllCode="1" useLocalCopy="0"
+            useGlobalPath="1"/>
+    <MODULE id="juce_audio_utils" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_core" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_data_structures" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_dsp" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_events" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_graphics" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_gui_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+    <MODULE id="juce_gui_extra" showAllCode="1" useLocalCopy="0" useGlobalPath="1"/>
+  </MODULES>
+  <JUCEOPTIONS JUCE_STRICT_REFCOUNTEDPOINTER="1" JUCE_VST3_CAN_REPLACE_VST2="0"/>
+  <EXPORTFORMATS>
+    <XCODE_MAC targetFolder="Builds/MacOSX" microphonePermissionNeeded="1">
+      <CONFIGURATIONS>
+        <CONFIGURATION isDebug="1" name="Debug" targetName="Juggernaut" macOSDeploymentTarget="12.0"
+                       osxCompatibility="12.0 SDK"/>
+        <CONFIGURATION isDebug="0" name="Release" targetName="Juggernaut" macOSDeploymentTarget="12.0"
+                       osxCompatibility="12.0 SDK"/>
+      </CONFIGURATIONS>
+      <MODULEPATHS>
+        <MODULEPATH id="juce_audio_basics" path="../../../JUCE/modules"/>
+        <MODULEPATH id="juce_audio_devices" path="../../../JUCE/modules"/>
+        <MODULEPATH id="juce_audio_formats" path="../../../JUCE/modules"/>
+        <MODULEPATH id="juce_audio_plugin_client" path="../../../JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors" path="../../../JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors_headless" path="../../../JUCE/modules"/>
+        <MODULEPATH id="juce_audio_utils" path="../../../JUCE/modules"/>
+        <MODULEPATH id="juce_core" path="../../../JUCE/modules"/>
+        <MODULEPATH id="juce_data_structures" path="../../../JUCE/modules"/>
+        <MODULEPATH id="juce_dsp" path="../../../JUCE/modules"/>
+        <MODULEPATH id="juce_events" path="../../../JUCE/modules"/>
+        <MODULEPATH id="juce_graphics" path="../../../JUCE/modules"/>
+        <MODULEPATH id="juce_gui_basics" path="../../../JUCE/modules"/>
+        <MODULEPATH id="juce_gui_extra" path="../../../JUCE/modules"/>
+      </MODULEPATHS>
+    </XCODE_MAC>
+  </EXPORTFORMATS>
+</JUCERPROJECT>
