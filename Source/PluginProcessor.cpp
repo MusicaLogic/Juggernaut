@@ -356,12 +356,20 @@ void JuggernautAudioProcessor::prepareToPlay(
 
     hypeClipper1.prepare(sampleRate, getTotalNumInputChannels());
     hypeClipper2.prepare(sampleRate, getTotalNumInputChannels());
-
-    inputSpectrumAnalyzer.setSampleRate(sampleRate);
-    outputSpectrumAnalyzer.setSampleRate(sampleRate);
-
-    inputSpectrumAnalyzer.reset();
-    outputSpectrumAnalyzer.reset();
+    
+    for (auto& inputSpectrumAnalyzer : inputSpectrumAnalyzers) {
+        inputSpectrumAnalyzer.setSampleRate(sampleRate);
+        inputSpectrumAnalyzer.reset();
+    }
+    for (auto& outputSpectrumAnalyzer : outputSpectrumAnalyzers) {
+        outputSpectrumAnalyzer.setSampleRate(sampleRate);
+        outputSpectrumAnalyzer.reset();
+    }
+//    inputSpectrumAnalyzer.setSampleRate(sampleRate);
+//    outputSpectrumAnalyzer.setSampleRate(sampleRate);
+//
+//    inputSpectrumAnalyzer.reset();
+//    outputSpectrumAnalyzer.reset();
 
     updateDSPFromParameters();
     parametersChanged.store(false, std::memory_order_release);
@@ -421,12 +429,12 @@ void JuggernautAudioProcessor::processBlock(
     }
 
     // Input spectrum.
-    if (buffer.getNumChannels() > 0)
-    {
-        inputSpectrumAnalyzer.processBlock(
-            buffer.getReadPointer(0),
-            buffer.getNumSamples());
-    }
+//    if (buffer.getNumChannels() > 0)
+//    {
+//        inputSpectrumAnalyzer.processBlock(
+//            buffer.getReadPointer(0),
+//            buffer.getNumSamples());
+//    }
 
     // -----------------------------------------------------------------
     // Juggernaut signal chain:
@@ -441,12 +449,18 @@ void JuggernautAudioProcessor::processBlock(
         std::min(
             static_cast<std::size_t>(buffer.getNumChannels()),
             NumChannels);
-
+    
+    inputSpectrumAnalyzers[0].processBlock(
+        buffer.getReadPointer(0),
+        buffer.getNumSamples());
     for (int channel = 0; channel < static_cast<int>(numChannels); ++channel)
     {
         parametricEQ1_[static_cast<std::size_t>(channel)].process(
             buffer.getWritePointer(channel), numSamples);
     }
+    outputSpectrumAnalyzers[0].processBlock(
+        buffer.getReadPointer(0),
+        buffer.getNumSamples());
 
     {
         float* channelPointers[2] = {};
@@ -463,12 +477,18 @@ void JuggernautAudioProcessor::processBlock(
             static_cast<int>(numChannels),
             buffer.getNumSamples());
     }
-
+    
+    inputSpectrumAnalyzers[1].processBlock(
+        buffer.getReadPointer(0),
+        buffer.getNumSamples());
     for (int channel = 0; channel < static_cast<int>(numChannels); ++channel)
     {
         parametricEQ2_[static_cast<std::size_t>(channel)].process(
             buffer.getWritePointer(channel), numSamples);
     }
+    outputSpectrumAnalyzers[1].processBlock(
+        buffer.getReadPointer(0),
+        buffer.getNumSamples());
 
     {
         float* channelPointers[2] = {};
@@ -485,12 +505,18 @@ void JuggernautAudioProcessor::processBlock(
             static_cast<int>(numChannels),
             buffer.getNumSamples());
     }
-
+    
+    inputSpectrumAnalyzers[2].processBlock(
+        buffer.getReadPointer(0),
+        buffer.getNumSamples());
     for (int channel = 0; channel < static_cast<int>(numChannels); ++channel)
     {
         parametricEQ3_[static_cast<std::size_t>(channel)].process(
             buffer.getWritePointer(channel), numSamples);
     }
+    outputSpectrumAnalyzers[2].processBlock(
+        buffer.getReadPointer(0),
+        buffer.getNumSamples());
 
     // These currently represent the levels of the final HypeClipper
     // stage, which is useful as a simple diagnostic meter.
@@ -501,20 +527,29 @@ void JuggernautAudioProcessor::processBlock(
     outputLevelDb.store(
         hypeClipper2.getOutputLevelDb(),
         std::memory_order_relaxed);
-
-    // Output spectrum.
-    if (buffer.getNumChannels() > 0)
+    
+    for (std::size_t eq = 0; eq < numEQs; ++eq)
     {
-        outputSpectrumAnalyzer.processBlock(
-            buffer.getReadPointer(0),
-            buffer.getNumSamples());
+        spectrumData[eq].publishInput(
+            inputSpectrumAnalyzers[eq].getSpectrum());
+
+        spectrumData[eq].publishOutput(
+            outputSpectrumAnalyzers[eq].getSpectrum());
     }
-
-    spectrumData.publishInput(
-        inputSpectrumAnalyzer.getSpectrum());
-
-    spectrumData.publishOutput(
-        outputSpectrumAnalyzer.getSpectrum());
+    
+//    // Output spectrum.
+//    if (buffer.getNumChannels() > 0)
+//    {
+//        outputSpectrumAnalyzer.processBlock(
+//            buffer.getReadPointer(0),
+//            buffer.getNumSamples());
+//    }
+//
+//    spectrumData.publishInput(
+//        inputSpectrumAnalyzer.getSpectrum());
+//
+//    spectrumData.publishOutput(
+//        outputSpectrumAnalyzer.getSpectrum());
 }
 
 //==============================================================================

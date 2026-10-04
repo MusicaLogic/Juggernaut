@@ -85,10 +85,17 @@ public:
     //==============================================================================
     SpectrumDataBuffer<
         SpectrumAnalyzer::numSpectrumBands>&
-    getSpectrumData() noexcept
+    getSpectrumData(std::size_t eqIndex = 0) noexcept
     {
-        return spectrumData;
+        jassert(eqIndex < NumEQs);
+        return spectrumData[eqIndex];
     }
+//    SpectrumDataBuffer<
+//        SpectrumAnalyzer::numSpectrumBands>&
+//    getSpectrumData() noexcept
+//    {
+//        return spectrumData;
+//    }
     
     //==============================================================================
     
@@ -127,12 +134,22 @@ private:
     // This keeps DSP changes out of the parameter callback itself.
     std::atomic<bool> parametersChanged { true };
     
-    SpectrumAnalyzer inputSpectrumAnalyzer;
-    SpectrumAnalyzer outputSpectrumAnalyzer;
+    static constexpr std::size_t NumEQs = 3;
     
-    SpectrumDataBuffer<
-        SpectrumAnalyzer::numSpectrumBands>
+    std::array<SpectrumAnalyzer, NumEQs> inputSpectrumAnalyzers;
+    std::array<SpectrumAnalyzer, NumEQs> outputSpectrumAnalyzers;
+
+    std::array<
+        SpectrumDataBuffer<SpectrumAnalyzer::numSpectrumBands>,
+        NumEQs>
         spectrumData;
+    
+//    SpectrumAnalyzer inputSpectrumAnalyzer;
+//    SpectrumAnalyzer outputSpectrumAnalyzer;
+//    
+//    SpectrumDataBuffer<
+//        SpectrumAnalyzer::numSpectrumBands>
+//        spectrumData;
     
     HypeClipper hypeClipper1;
     HypeClipper hypeClipper2;

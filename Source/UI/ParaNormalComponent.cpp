@@ -53,7 +53,10 @@ ParaNormalComponent::ParaNormalComponent (JuggernautAudioProcessor& p, int compo
     
     // Connect the spectrum visualization to the processor.
     eqDrawingArea.setSpectrumBuffer(
-        audioProcessor.getSpectrumData());
+        audioProcessor.getSpectrumData(
+            static_cast<std::size_t>(componentIndex)));
+//    eqDrawingArea.setSpectrumBuffer(
+//        audioProcessor.getSpectrumData());
 
     setupCallbacks();
 //    setInteractionMode(interactionMode);
