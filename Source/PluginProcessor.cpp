@@ -247,14 +247,14 @@ JuggernautAudioProcessor::createParameterLayout()
         layout.add(std::make_unique<Parameter>(
             juce::ParameterID { clipID(clip, "Bias"), 1 },
             prefix + "Bias",
-            juce::NormalisableRange<float>(-1.0f, 1.0f, 0.001f),
+            juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f),
             0.0f));
 
         layout.add(std::make_unique<Parameter>(
             juce::ParameterID { clipID(clip, "Tube"), 1 },
             prefix + "Tube",
             juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f),
-            1.0f));
+            0.5f));
 
         layout.add(std::make_unique<Parameter>(
             juce::ParameterID { clipID(clip, "Post"), 1 },
@@ -265,7 +265,7 @@ JuggernautAudioProcessor::createParameterLayout()
         layout.add(std::make_unique<Bool>(
             juce::ParameterID { clipID(clip, "Lock"), 1 },
             prefix + "Lock",
-            false));
+            true));
     }
 
     return layout;
