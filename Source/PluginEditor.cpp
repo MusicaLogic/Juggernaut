@@ -35,8 +35,33 @@ public:
           {
               HypeClipperComponent(editor.audioProcessor, 0),
               HypeClipperComponent(editor.audioProcessor, 1)
-          }
+          },
+            
+          aiUI()
     {
+        // Connect the four AI UI sliders to the processor's APVTS.
+        aiUI.attachToAPVTS(
+                editor.audioProcessor.getAPVTS());
+        // Connect the four AI controls to the decoder and parameter mapper.
+        aiUI.setChangeCallback(
+          [&editor](const AIUIComponent::Knobs& knobs)
+          {
+              const juggernaut::ParameterDecoder::Knobs decoderKnobs
+              {
+                  knobs[0],
+                  knobs[1],
+                  knobs[2],
+                  knobs[3]
+              };
+
+              const bool success =
+                  juggernaut::DecoderParameterMapper::applyKnobs(
+                      editor.audioProcessor.getAPVTS(),
+                      decoderKnobs);
+
+              jassert(success);
+          });
+        
         //======================================================================
         // Add all component editors once.
         //
@@ -47,6 +72,8 @@ public:
 
         for (auto& clipper : hypeClippers)
             addAndMakeVisible(clipper);
+        
+        addAndMakeVisible(aiUI);
 
         // Start with nothing selected.
         hideAll();
@@ -68,6 +95,8 @@ public:
 
         for (auto& clipper : hypeClippers)
             clipper.setBounds(area);
+        
+        aiUI.setBounds(area);
     }
 
     //==========================================================================
@@ -123,7 +152,12 @@ public:
                 eqs[2].setVisible(true);
                 eqs[2].toFront(false);
                 break;
-
+            
+            case 5:
+                aiUI.setVisible(true);
+                aiUI.toFront(false);
+                break;
+            
             default:
                 break;
         }
@@ -139,6 +173,8 @@ private:
 
         for (auto& clipper : hypeClippers)
             clipper.setVisible(false);
+        
+        aiUI.setVisible(false);
     }
 
     //==========================================================================
@@ -149,6 +185,7 @@ private:
 
     std::array<ParaNormalComponent, numEQs> eqs;
     std::array<HypeClipperComponent, numHypeClippers> hypeClippers;
+    AIUIComponent aiUI;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(
         LowerPanelComponent)
@@ -173,7 +210,11 @@ JuggernautAudioProcessorEditor(
     configureNavigationButton(
         aiButton,
         "AI UI");
-
+    
+    aiButton.onClick = [this]()
+    {
+        showComponent(5);
+    };
     //==========================================================================
     // Chain buttons
 
@@ -294,6 +335,8 @@ configureNavigationButton(
     button.setColour(
         juce::ComboBox::outlineColourId,
         VisualStyle::Palette::orange.dim);
+    
+    button.setClickingTogglesState(true);
 }
 
 
@@ -305,6 +348,10 @@ void JuggernautAudioProcessorEditor::
 showComponent(int index)
 {
     lowerPanel->showComponent(index);
+    
+    aiButton.setToggleState(
+            index == 5,
+            juce::dontSendNotification);
 
     for (std::size_t i = 0;
                  i < chainButtons.size();

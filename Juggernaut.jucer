@@ -5,6 +5,14 @@
               pluginVST3Category="Distortion" pluginAAXCategory="0">
   <MAINGROUP id="oZQCAJ" name="Juggernaut">
     <GROUP id="{4D74448F-910A-18C4-958D-58F6C6A4FBC1}" name="Source">
+      <GROUP id="{F6280C4F-2A41-5761-A78F-4B2B49F9A3B4}" name="AI">
+        <FILE id="IWxOz2" name="JuggernautDecoderParameterMapper.h" compile="0"
+              resource="0" file="Source/AI/JuggernautDecoderParameterMapper.h"/>
+        <FILE id="IzJ9SB" name="JuggernautDecoderWeights.h" compile="0" resource="0"
+              file="Source/AI/JuggernautDecoderWeights.h"/>
+        <FILE id="k8Rjgg" name="JuggernautParameterDecoder.h" compile="0" resource="0"
+              file="Source/AI/JuggernautParameterDecoder.h"/>
+      </GROUP>
       <GROUP id="{3F15E576-0AFA-8E28-9955-327852E46275}" name="State">
         <FILE id="AoVaeB" name="EQState.h" compile="0" resource="0" file="Source/State/EQState.h"/>
       </GROUP>
@@ -26,6 +34,9 @@
               file="Source/DSP/TanhDistortion.h"/>
       </GROUP>
       <GROUP id="{DCAB7548-734E-078F-BA07-CD36FBBF3927}" name="UI">
+        <FILE id="wI4rJD" name="AIUIComponent.cpp" compile="1" resource="0"
+              file="Source/UI/AIUIComponent.cpp"/>
+        <FILE id="h2C6ql" name="AIUIComponent.h" compile="0" resource="0" file="Source/UI/AIUIComponent.h"/>
         <FILE id="Iy91oF" name="BandSelector.h" compile="0" resource="0" file="Source/UI/BandSelector.h"/>
         <FILE id="HZ4bTm" name="EQBand.h" compile="0" resource="0" file="Source/UI/EQBand.h"/>
         <FILE id="HLaX50" name="EQDrawingArea.cpp" compile="1" resource="0"

@@ -267,6 +267,36 @@ JuggernautAudioProcessor::createParameterLayout()
             prefix + "Lock",
             true));
     }
+    
+    //==========================================================================
+    // AI UI controls
+    //
+    // Four normalized controls, intended to feed the AI decoder later.
+    // Each parameter is saved, restored, and automatable by the DAW.
+
+    layout.add(std::make_unique<Parameter>(
+        juce::ParameterID { "aiX", 1 },
+        "AI UI X",
+        juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f),
+        0.5f));
+
+    layout.add(std::make_unique<Parameter>(
+        juce::ParameterID { "aiY", 1 },
+        "AI UI Y",
+        juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f),
+        0.5f));
+
+    layout.add(std::make_unique<Parameter>(
+        juce::ParameterID { "aiZ", 1 },
+        "AI UI Z",
+        juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f),
+        0.5f));
+
+    layout.add(std::make_unique<Parameter>(
+        juce::ParameterID { "aiW", 1 },
+        "AI UI W",
+        juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f),
+        0.5f));
 
     return layout;
 }
@@ -945,57 +975,6 @@ void JuggernautAudioProcessor::updateDSPFromParameters()
     hypeClipper2.setPostGain(
         juce::Decibels::decibelsToGain(clip2Post));
 }
-
-////==============================================================================
-//EQState JuggernautAudioProcessor::getEQState() const
-//{
-//    return makeEQStateFromParameters();
-//}
-
-//void JuggernautAudioProcessor::setEQState(const EQState& state)
-//{
-//    auto setFloat = [this](const char* suffix, float value)
-//    {
-//        if (auto* parameter =
-//                apvts.getParameter(eqID(0, suffix)))
-//        {
-//            parameter->setValueNotifyingHost(
-//                parameter->convertTo0to1(value));
-//        }
-//    };
-//
-//    auto setChoice = [this](const char* suffix, int index)
-//    {
-//        if (auto* parameter =
-//                apvts.getParameter(eqID(0, suffix)))
-//        {
-//            parameter->setValueNotifyingHost(
-//                parameter->convertTo0to1(
-//                    static_cast<float>(index)));
-//        }
-//    };
-//
-//    const auto& left = state.bands[0];
-//    setFloat("LeftFrequency", left.frequency);
-//    setFloat("LeftGain", left.gain);
-//    setFloat("LeftQ", left.q);
-//    setChoice(
-//        "LeftType",
-//        left.type == EQBandType::lowShelf ? 0 : 1);
-//
-//    const auto& middle = state.bands[1];
-//    setFloat("MiddleFrequency", middle.frequency);
-//    setFloat("MiddleGain", middle.gain);
-//    setFloat("MiddleQ", middle.q);
-//
-//    const auto& right = state.bands[2];
-//    setFloat("RightFrequency", right.frequency);
-//    setFloat("RightGain", right.gain);
-//    setFloat("RightQ", right.q);
-//    setChoice(
-//        "RightType",
-//        right.type == EQBandType::highShelf ? 0 : 1);
-//}
 
 //==============================================================================
 EQState JuggernautAudioProcessor::getEQState(

@@ -13,6 +13,8 @@
 #include "Style/VisualStyle.h"
 #include "UI/ParaNormalComponent.h"
 #include "UI/HypeClipperComponent.h"
+#include "UI/AIUIComponent.h"
+#include "AI/JuggernautDecoderParameterMapper.h"
 #include <array>
 
 //==============================================================================
