@@ -6,8 +6,22 @@
 #include <cmath>
 #include "JuggernautParameterDecoder.h"
 
-// Maps the 34-value training vector into APVTS normalized values.
-// Vector order: EQ1(9), Clipper1(4), EQ2(9), Clipper2(3), EQ3(9).
+static float mapEQGain(float value)
+{
+    // Training [0,1] -> APVTS [0,0.75]
+    // Actual gain: [-12,+6] dB
+    return value * 0.75f;
+}
+
+static float mapEQQ(float value)
+{
+    // Training [0,1] -> APVTS [0,1/11]
+    // Actual Q: [0.1,1.0]
+    return value / 11.0f;
+}
+
+// Maps the 33-value training vector into APVTS normalized values.
+// Vector order: EQ1(9), Clipper1(3), EQ2(9), Clipper2(3), EQ3(9).
 namespace juggernaut
 {
 class DecoderParameterMapper final
@@ -43,21 +57,34 @@ public:
             const auto band = [&](const juce::String& name, float lo, float hi)
             {
                 const float f = lo + v[i++] * (hi - lo);
-                const float gain = v[i++];
-                const float q = v[i++];
+//                const float gain = v[i++];
+//                const float q = v[i++];
+                const float rawGain = v[i++];
+                const float rawQ = v[i++];
                 set(prefix + name + "Frequency", f);
-                set(prefix + name + "Gain", gain);
-                set(prefix + name + "Q", q);
+//                set(prefix + name + "Gain", gain);
+//                set(prefix + name + "Q", q);
+                set(prefix + name + "Gain", mapEQGain(rawGain));
+                set(prefix + name + "Q", mapEQQ(rawQ));
+                return rawGain;
             };
 
             // These frequency ranges match ExperimentRenderer.cpp.
-            band("Left",   0.0f, 0.25f);
+            const float leftGain = band("Left",   0.0f, 0.25f);
             band("Middle", 0.25f, 0.60f);
-            band("Right",  0.60f, 1.00f);
+            const float rightGain = band("Right",  0.60f, 1.00f);
+            
+            // Below or at -6 dB, replace the outer shelf with a pass filter.
+            constexpr float shelfThreshold = 1.0f / 3.0f;
+            
+            set(prefix + "LeftType",
+                    leftGain <= shelfThreshold ? 1.0f : 0.0f);
+            set(prefix + "RightType",
+                    rightGain <= shelfThreshold ? 1.0f : 0.0f);
 
-            // Fixed experimental conditions: filter types, not shelves.
-            set(prefix + "LeftType", 0.0f);
-            set(prefix + "RightType", 0.0f);
+//            // Fixed experimental conditions: filter types, not shelves.
+//            set(prefix + "LeftType", 0.0f);
+//            set(prefix + "RightType", 0.0f);
         };
 
         applyEQ(1);
@@ -65,15 +92,15 @@ public:
         set("clip1Pre",  v[i++]);
         set("clip1Bias", v[i++]);
         set("clip1Tube", v[i++]);
-        set("clip1Post", v[i++]);
-        set("clip1Lock", 0.0f);
+//        set("clip1Post", v[i++]);
+        set("clip1Lock", 1.0f);
 
         applyEQ(2);
 
         set("clip2Pre",  v[i++]);
         set("clip2Bias", v[i++]);
         set("clip2Tube", v[i++]);
-        // clip2Post is not one of the 34 training dimensions.
+        // clip2Post is not one of the 33 training dimensions.
         set("clip2Lock", 1.0f);
 
         applyEQ(3);

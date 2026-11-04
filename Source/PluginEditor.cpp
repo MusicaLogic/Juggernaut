@@ -36,32 +36,9 @@ public:
               HypeClipperComponent(editor.audioProcessor, 0),
               HypeClipperComponent(editor.audioProcessor, 1)
           },
-            
-          aiUI()
-    {
-        // Connect the four AI UI sliders to the processor's APVTS.
-        aiUI.attachToAPVTS(
-                editor.audioProcessor.getAPVTS());
-        // Connect the four AI controls to the decoder and parameter mapper.
-        aiUI.setChangeCallback(
-          [&editor](const AIUIComponent::Knobs& knobs)
-          {
-              const juggernaut::ParameterDecoder::Knobs decoderKnobs
-              {
-                  knobs[0],
-                  knobs[1],
-                  knobs[2],
-                  knobs[3]
-              };
-
-              const bool success =
-                  juggernaut::DecoderParameterMapper::applyKnobs(
-                      editor.audioProcessor.getAPVTS(),
-                      decoderKnobs);
-
-              jassert(success);
-          });
         
+          quickView()
+    {
         //======================================================================
         // Add all component editors once.
         //
@@ -73,7 +50,7 @@ public:
         for (auto& clipper : hypeClippers)
             addAndMakeVisible(clipper);
         
-        addAndMakeVisible(aiUI);
+        addAndMakeVisible(quickView);
 
         // Start with nothing selected.
         hideAll();
@@ -82,6 +59,33 @@ public:
     //==========================================================================
     void resized() override
     {
+        quickView.setGestureCallbacks(
+
+            // Gesture starts.
+            [this](QuickViewComponent::Control control)
+            {
+                // TODO:
+                // Capture the current values of the parameters
+                // affected by this particular gesture.
+            },
+
+            // Gesture changes.
+            [this](QuickViewComponent::Control control, float amount)
+            {
+                // TODO:
+                // Apply the gesture to the underlying parameters.
+                // amount is in [-1, 1].
+            },
+
+            // Gesture ends.
+            [this](QuickViewComponent::Control control)
+            {
+                // TODO:
+                // Finish the gesture.
+                // The resulting parameter values remain unchanged.
+            }
+        );
+        
         auto area =
             getLocalBounds().reduced(2);
 
@@ -96,7 +100,7 @@ public:
         for (auto& clipper : hypeClippers)
             clipper.setBounds(area);
         
-        aiUI.setBounds(area);
+        quickView.setBounds(area);
     }
 
     //==========================================================================
@@ -154,8 +158,8 @@ public:
                 break;
             
             case 5:
-                aiUI.setVisible(true);
-                aiUI.toFront(false);
+                quickView.setVisible(true);
+                quickView.toFront(false);
                 break;
             
             default:
@@ -174,7 +178,7 @@ private:
         for (auto& clipper : hypeClippers)
             clipper.setVisible(false);
         
-        aiUI.setVisible(false);
+        quickView.setVisible(false);
     }
 
     //==========================================================================
@@ -185,7 +189,7 @@ private:
 
     std::array<ParaNormalComponent, numEQs> eqs;
     std::array<HypeClipperComponent, numHypeClippers> hypeClippers;
-    AIUIComponent aiUI;
+    QuickViewComponent quickView;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(
         LowerPanelComponent)
@@ -205,13 +209,13 @@ JuggernautAudioProcessorEditor(
     //==========================================================================
     // AI UI button
 
-    addAndMakeVisible(aiButton);
+    addAndMakeVisible(quickButton);
 
     configureNavigationButton(
-        aiButton,
-        "AI UI");
+        quickButton,
+        "Quick");
     
-    aiButton.onClick = [this]()
+    quickButton.onClick = [this]()
     {
         showComponent(5);
     };
@@ -349,7 +353,7 @@ showComponent(int index)
 {
     lowerPanel->showComponent(index);
     
-    aiButton.setToggleState(
+    quickButton.setToggleState(
             index == 5,
             juce::dontSendNotification);
 
@@ -429,7 +433,7 @@ resized()
     const int aiButtonHeight =
         aiArea.getHeight() / 2;
 
-    aiButton.setBounds(
+    quickButton.setBounds(
         aiArea.getCentreX() - aiButtonWidth / 2,
         aiArea.getCentreY() - aiButtonHeight / 2,
         aiButtonWidth,

@@ -13,8 +13,7 @@
 #include "Style/VisualStyle.h"
 #include "UI/ParaNormalComponent.h"
 #include "UI/HypeClipperComponent.h"
-#include "UI/AIUIComponent.h"
-#include "AI/JuggernautDecoderParameterMapper.h"
+#include "UI/QuickViewComponent.h"
 #include <array>
 
 //==============================================================================
@@ -38,7 +37,7 @@ private:
     //==========================================================================
     // Upper navigation
 
-    juce::TextButton aiButton;
+    juce::TextButton quickButton;
 
     std::array<juce::TextButton, 5> chainButtons;
 

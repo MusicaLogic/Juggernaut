@@ -38,6 +38,19 @@ namespace
     {
         return "clip" + juce::String(static_cast<int>(clip + 1)) + name;
     }
+    
+    
+    float getEffectivePostGainDb(
+        float preGainDb,
+        float storedPostGainDb,
+        bool locked)
+    {
+        if (locked)
+            return -16.0f * (preGainDb / 48.0f);
+
+        return storedPostGainDb;
+    }
+
 }
 
 //==============================================================================
@@ -1031,7 +1044,7 @@ void JuggernautAudioProcessor::setEQState(
     setFloat(
         "LeftQ",
         left.q);
-
+    
     setChoice(
         "LeftType",
         left.type == EQBandType::lowShelf ? 0 : 1);
@@ -1053,7 +1066,7 @@ void JuggernautAudioProcessor::setEQState(
     setFloat(
         "MiddleQ",
         middle.q);
-
+    
     // ------------------------------------------------------------
     // Right band
     // ------------------------------------------------------------
@@ -1071,7 +1084,7 @@ void JuggernautAudioProcessor::setEQState(
     setFloat(
         "RightQ",
         right.q);
-
+    
     setChoice(
         "RightType",
         right.type == EQBandType::highShelf ? 0 : 1);

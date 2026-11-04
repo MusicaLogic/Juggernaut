@@ -50,6 +50,12 @@
               file="Source/UI/ParaNormalComponent.cpp"/>
         <FILE id="cfUca2" name="ParaNormalComponent.h" compile="0" resource="0"
               file="Source/UI/ParaNormalComponent.h"/>
+        <FILE id="aCQ2Mj" name="QuickGestureMath.h" compile="0" resource="0"
+              file="Source/UI/QuickGestureMath.h"/>
+        <FILE id="SvljJi" name="QuickViewComponent.cpp" compile="1" resource="0"
+              file="Source/UI/QuickViewComponent.cpp"/>
+        <FILE id="WevQOy" name="QuickViewComponent.h" compile="0" resource="0"
+              file="Source/UI/QuickViewComponent.h"/>
         <FILE id="CWhgZY" name="TouchBand.h" compile="0" resource="0" file="Source/UI/TouchBand.h"/>
       </GROUP>
       <GROUP id="{7494524F-63F0-5186-B8B0-4DA1DCBEF797}" name="Style">
