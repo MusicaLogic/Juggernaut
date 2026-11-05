@@ -14,6 +14,7 @@
 #include "UI/ParaNormalComponent.h"
 #include "UI/HypeClipperComponent.h"
 #include "UI/QuickViewComponent.h"
+#include "UI/QuickParameterMapper.h"
 #include <array>
 
 //==============================================================================

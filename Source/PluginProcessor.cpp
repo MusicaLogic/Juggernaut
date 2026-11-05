@@ -280,36 +280,6 @@ JuggernautAudioProcessor::createParameterLayout()
             prefix + "Lock",
             true));
     }
-    
-    //==========================================================================
-    // AI UI controls
-    //
-    // Four normalized controls, intended to feed the AI decoder later.
-    // Each parameter is saved, restored, and automatable by the DAW.
-
-    layout.add(std::make_unique<Parameter>(
-        juce::ParameterID { "aiX", 1 },
-        "AI UI X",
-        juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f),
-        0.5f));
-
-    layout.add(std::make_unique<Parameter>(
-        juce::ParameterID { "aiY", 1 },
-        "AI UI Y",
-        juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f),
-        0.5f));
-
-    layout.add(std::make_unique<Parameter>(
-        juce::ParameterID { "aiZ", 1 },
-        "AI UI Z",
-        juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f),
-        0.5f));
-
-    layout.add(std::make_unique<Parameter>(
-        juce::ParameterID { "aiW", 1 },
-        "AI UI W",
-        juce::NormalisableRange<float>(0.0f, 1.0f, 0.001f),
-        0.5f));
 
     return layout;
 }

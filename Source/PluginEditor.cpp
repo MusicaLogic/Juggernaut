@@ -37,7 +37,8 @@ public:
               HypeClipperComponent(editor.audioProcessor, 1)
           },
         
-          quickView()
+          quickView(),
+          quickMapper(editor.audioProcessor.getAPVTS())
     {
         //======================================================================
         // Add all component editors once.
@@ -54,38 +55,42 @@ public:
 
         // Start with nothing selected.
         hideAll();
+              
+      quickView.setGestureCallbacks(
+
+          // Gesture starts.
+          [this](QuickViewComponent::Control control)
+          {
+              // Capture the current values of the parameters
+              // affected by this particular gesture.
+              quickMapper.beginGesture(
+                          static_cast<QuickParameterMapper::Control>(control));
+          },
+
+          // Gesture changes.
+          [this](QuickViewComponent::Control control, float amount)
+          {
+              // Apply the gesture to the underlying parameters.
+              // amount is in [-1, 1].
+              quickMapper.updateGesture(
+                          static_cast<QuickParameterMapper::Control>(control),
+                          amount);
+          },
+
+          // Gesture ends.
+          [this](QuickViewComponent::Control control)
+          {
+              // Finish the gesture.
+              // The resulting parameter values remain unchanged.
+              quickMapper.endGesture(
+                          static_cast<QuickParameterMapper::Control>(control));
+          }
+      );
     }
 
     //==========================================================================
     void resized() override
     {
-        quickView.setGestureCallbacks(
-
-            // Gesture starts.
-            [this](QuickViewComponent::Control control)
-            {
-                // TODO:
-                // Capture the current values of the parameters
-                // affected by this particular gesture.
-            },
-
-            // Gesture changes.
-            [this](QuickViewComponent::Control control, float amount)
-            {
-                // TODO:
-                // Apply the gesture to the underlying parameters.
-                // amount is in [-1, 1].
-            },
-
-            // Gesture ends.
-            [this](QuickViewComponent::Control control)
-            {
-                // TODO:
-                // Finish the gesture.
-                // The resulting parameter values remain unchanged.
-            }
-        );
-        
         auto area =
             getLocalBounds().reduced(2);
 
@@ -190,6 +195,7 @@ private:
     std::array<ParaNormalComponent, numEQs> eqs;
     std::array<HypeClipperComponent, numHypeClippers> hypeClippers;
     QuickViewComponent quickView;
+    QuickParameterMapper quickMapper;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(
         LowerPanelComponent)

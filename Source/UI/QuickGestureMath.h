@@ -18,16 +18,24 @@ class QuickGestureMath
 public:
     struct Response
     {
-        float positiveStrength = 0.5f;
-        float negativeStrength = 0.5f;
-    };
+        float positiveStrength;
+        float negativeStrength;
 
+        constexpr Response(
+            float positive = 0.32f,
+            float negative = 0.19f)
+            : positiveStrength(positive),
+              negativeStrength(negative)
+        {
+        }
+    };
+    
     static float apply(
         float startValue,
         float gesture,
         float minimum = 0.0f,
         float maximum = 1.0f,
-        Response response = {})
+        Response response = Response())
     {
         const float n = juce::jlimit(
             minimum, maximum, startValue);

@@ -52,6 +52,10 @@
               file="Source/UI/ParaNormalComponent.h"/>
         <FILE id="aCQ2Mj" name="QuickGestureMath.h" compile="0" resource="0"
               file="Source/UI/QuickGestureMath.h"/>
+        <FILE id="UfrAhW" name="QuickParameterMapper.cpp" compile="1" resource="0"
+              file="Source/UI/QuickParameterMapper.cpp"/>
+        <FILE id="tBsirR" name="QuickParameterMapper.h" compile="0" resource="0"
+              file="Source/UI/QuickParameterMapper.h"/>
         <FILE id="SvljJi" name="QuickViewComponent.cpp" compile="1" resource="0"
               file="Source/UI/QuickViewComponent.cpp"/>
         <FILE id="WevQOy" name="QuickViewComponent.h" compile="0" resource="0"
