@@ -18,8 +18,9 @@
 
 namespace
 {
-    constexpr float minimumGainDb = -6.0f;
-    constexpr float maximumGainDb = 12.0f;
+    constexpr float minimumGainDb = -12.0f;
+    constexpr float maximumGainDb = 6.0f;
+    constexpr float shelfGainThreshold = -6.0f;
 
     constexpr float minimumPreGainDb = 0.0f;
     constexpr float maximumPreGainDb = 48.0f;
@@ -32,6 +33,7 @@ namespace
 
     constexpr float minimumMidFrequency = 250.0f;
     constexpr float maximumMidFrequency = 3000.0f;
+    constexpr float midInertiaFrequency = 1000.0f;
 
     constexpr float minimumHighFrequency = 3000.0f;
     constexpr float maximumHighFrequency = 20000.0f;
@@ -57,6 +59,30 @@ namespace
         0.16f,
         0.16f
     };
+
+    // How quickly the middle frequency approaches 1 kHz.
+    constexpr QuickGestureMath::Response midFrequencyResponse
+    {
+        0.65f, 0.65f
+    };
+
+    // How quickly the Q is reduced.
+    constexpr QuickGestureMath::Response midQResponse
+    {
+        0.90f, 0.90f
+    };
+
+    float getGestureFraction(
+        float amount,
+        QuickGestureMath::Response response)
+    {
+        return QuickGestureMath::apply(
+            0.0f,
+            std::abs(amount),
+            0.0f,
+            1.0f,
+            response);
+    }
 }
 
 // ================================================================
@@ -224,6 +250,10 @@ void QuickParameterMapper::addEQSnapshots(
         addSnapshot(
             state,
             eqID(eqIndex, bandName + "Type"));
+    }else{
+        addSnapshot(
+            state,
+            eqID(eqIndex, bandName + "Q"));
     }
 }
 
@@ -548,28 +578,84 @@ void QuickParameterMapper::updateEQControl(
                 frequencyParameter,
                 maximumFrequency);
 
-        // Low and Mid: up = lower frequency.
+        // Low: up = lower frequency.
         // High: up = higher frequency.
-        const float frequencyGesture =
+        // Mid: up or down = move toward center
+        const bool isMid =
+            control == Control::preMid ||
+            control == Control::postMid;
+        if (isMid)
+        {
+            const float fraction =
+                getGestureFraction(amount, midFrequencyResponse);
+
+            const float startHz = frequencySnapshot->startValue;
+
+            // Interpolate in logarithmic frequency space.
+            const float newHz =
+                std::exp(
+                    std::log(startHz) +
+                    (std::log(midInertiaFrequency) - std::log(startHz))
+                        * fraction);
+
+            setActualValue(
+                *frequencySnapshot->parameter,
+                newHz);
+        }
+        else
+        {
+            // Keep your existing Low / High frequency behavior here.
+            const float frequencyGesture =
             frequencyIncreasesWhenMovingUp
-                ? amount
-                : -amount;
-
-        const float newFrequencyNormal =
+            ? amount
+            : -amount;
+            
+            const float newFrequencyNormal =
             applyToward(
-                frequencySnapshot->startNormalized,
-                frequencyGesture,
-                minimumFrequencyNormal,
-                maximumFrequencyNormal,
-                frequencyResponse);
-
-        const float newFrequency =
+                        frequencySnapshot->startNormalized,
+                        frequencyGesture,
+                        minimumFrequencyNormal,
+                        maximumFrequencyNormal,
+                        frequencyResponse);
+            
+            const float newFrequency =
             frequencyParameter.convertFrom0to1(
-                newFrequencyNormal);
+                                               newFrequencyNormal);
+            
+            setActualValue(
+                           frequencyParameter,
+                           newFrequency);
+        }
+        
+        if (isMid)
+        {
+            auto* qSnapshot = findSnapshot(
+                state,
+                eqID(eqIndex, "MiddleQ"));
+            
+            if (qSnapshot != nullptr)
+            {
+                const float fraction =
+                    getGestureFraction(amount, midQResponse);
 
-        setActualValue(
-            frequencyParameter,
-            newFrequency);
+                const float startQ = qSnapshot->startValue;
+
+                const float minimumQ =
+                    qSnapshot->parameter
+                        ->getNormalisableRange().start;
+
+                // Move Q downward in logarithmic space.
+                const float newQ =
+                    std::exp(
+                        std::log(startQ) +
+                        (std::log(minimumQ) - std::log(startQ))
+                            * fraction);
+                
+                setActualValue(
+                    *qSnapshot->parameter,
+                    newQ);
+            }
+        }
 
         // --------------------------------------------------------
         // Gain
@@ -626,7 +712,7 @@ void QuickParameterMapper::updateEQControl(
                 // Above -6 dB, restore the shelf.
 
                 const float typeValue =
-                    newGainDb > minimumGainDb
+                    newGainDb > shelfGainThreshold
                         ? 0.0f
                         : 1.0f;
 

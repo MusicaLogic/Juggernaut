@@ -23,7 +23,7 @@ public:
 
         constexpr Response(
             float positive = 0.32f,
-            float negative = 0.19f)
+            float negative = 0.32f)
             : positiveStrength(positive),
               negativeStrength(negative)
         {
