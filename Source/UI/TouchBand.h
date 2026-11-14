@@ -31,73 +31,7 @@ public:
     ~TouchBand() override = default;
 
     //==============================================================
-//    void paint(juce::Graphics& g) override
-//    {
-//        auto bounds = getLocalBounds().toFloat();
-//
-//        // Reference line
-//        g.setColour(juce::Colours::grey.withAlpha(0.6f));
-//
-//        if (direction == Direction::UpOnly)
-//        {
-//            const float y = bounds.getBottom() - 10.0f;
-//
-//            g.fillRect(
-//                bounds.getCentreX() - 1.0f,
-//                y,
-//                2.0f,
-//                1.0f);
-//
-//            // Up arrow
-//            juce::Path arrow;
-//            arrow.startNewSubPath(
-//                bounds.getCentreX() - 5.0f, y - 2.0f);
-//            arrow.lineTo(
-//                bounds.getCentreX(), y - 7.0f);
-//            arrow.lineTo(
-//                bounds.getCentreX() + 5.0f, y - 2.0f);
-//
-//            g.strokePath(
-//                arrow,
-//                juce::PathStrokeType(1.5f));
-//        }
-//        else
-//        {
-//            const float y = bounds.getCentreY();
-//
-//            g.fillRect(
-//                bounds.getCentreX() - 1.0f,
-//                y,
-//                2.0f,
-//                1.0f);
-//
-//            // Up arrow
-//            juce::Path up;
-//            up.startNewSubPath(
-//                bounds.getCentreX() - 5.0f, y - 5.0f);
-//            up.lineTo(
-//                bounds.getCentreX(), y - 10.0f);
-//            up.lineTo(
-//                bounds.getCentreX() + 5.0f, y - 5.0f);
-//
-//            // Down arrow
-//            juce::Path down;
-//            down.startNewSubPath(
-//                bounds.getCentreX() - 5.0f, y + 5.0f);
-//            down.lineTo(
-//                bounds.getCentreX(), y + 10.0f);
-//            down.lineTo(
-//                bounds.getCentreX() + 5.0f, y + 5.0f);
-//
-//            g.strokePath(
-//                up,
-//                juce::PathStrokeType(1.5f));
-//
-//            g.strokePath(
-//                down,
-//                juce::PathStrokeType(1.5f));
-//        }
-//    }
+    
     void paint(juce::Graphics& g) override
     {
         auto bounds = getLocalBounds().toFloat();

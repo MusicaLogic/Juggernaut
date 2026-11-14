@@ -33,6 +33,7 @@ QuickViewComponent::QuickViewComponent()
     {
         addAndMakeVisible(touchBands[i]);
         addAndMakeVisible(labels[i]);
+        addAndMakeVisible(meters[i]);
 
         configureLabel(
             labels[i],
@@ -44,6 +45,8 @@ QuickViewComponent::QuickViewComponent()
         touchBands[i].onGestureStart =
             [this, i]()
             {
+                meters[i].setHighlighted(true);
+                
                 if (gestureStartCallback)
                     gestureStartCallback(controls[i]);
             };
@@ -60,9 +63,72 @@ QuickViewComponent::QuickViewComponent()
         touchBands[i].onGestureEnd =
             [this, i]()
             {
+                meters[i].setHighlighted(false);
+                
                 if (gestureEndCallback)
                     gestureEndCallback(controls[i]);
             };
+    }
+    
+    struct FilterButtonInfo
+    {
+        std::size_t eqIndex;
+        bool isHigh;
+    };
+
+    // Order: EQ1 Left, EQ2 Left, EQ1 Right, EQ2 Right,
+    //        EQ3 Left, EQ3 Right.
+    static constexpr std::array<FilterButtonInfo, 6> filterInfo
+    {{
+        { 0, false },
+        { 1, false },
+        { 0, true  },
+        { 1, true  },
+        { 2, false },
+        { 2, true  }
+    }};
+
+    for (std::size_t i = 0; i < filterButtons.size(); ++i)
+    {
+        auto& button = filterButtons[i];
+
+        addAndMakeVisible(button);
+
+        button.setClickingTogglesState(false);
+
+        button.setColour(
+            juce::TextButton::buttonColourId,
+            VisualStyle::panelBackground);
+
+        button.setColour(
+            juce::TextButton::textColourOffId,
+            VisualStyle::Palette::orange.highlight);
+
+        button.setColour(
+            juce::TextButton::textColourOnId,
+            VisualStyle::Palette::orange.highlight);
+
+        button.setColour(
+            juce::ComboBox::outlineColourId,
+            VisualStyle::Palette::orange.dim);
+
+        button.setButtonText("S");
+
+        button.onClick = [this, i]()
+        {
+            const auto info = filterInfo[i];
+
+            const bool newPassState =
+                !filterPassStates[i];
+
+            if (filterButtonCallback)
+            {
+                filterButtonCallback(
+                    info.eqIndex,
+                    info.isHigh,
+                    newPassState);
+            }
+        };
     }
 }
 
@@ -146,7 +212,7 @@ void QuickViewComponent::paint(juce::Graphics& g)
     }
 }
 
-//==============================================================================
+////==============================================================================
 void QuickViewComponent::resized()
 {
     auto area = getLocalBounds().reduced(12);
@@ -178,6 +244,21 @@ void QuickViewComponent::resized()
         juce::jmax(24, area.getHeight() / 12);
 
     const int labelGap = 5;
+
+    //==============================================================
+    // Filter-button geometry
+    //==============================================================
+
+    constexpr int filterButtonHeight = 22;
+    constexpr int filterButtonGap = 3;
+    constexpr int filterButtonBottomGap = 5;
+
+    constexpr int meterWidth = 6;
+    constexpr int meterGap = 4;
+
+    // Reset button bounds before laying them out.
+    for (auto& button : filterButtons)
+        button.setBounds(0, 0, 0, 0);
 
     //==============================================================
     // Three blocks
@@ -258,7 +339,9 @@ void QuickViewComponent::resized()
                 static_cast<std::size_t>(
                     block * 3 + column);
 
-            // Labels use the FULL column width.
+            //======================================================
+            // Labels
+            //======================================================
 
             auto labelArea = columnArea.withY(
                 labelsArea.getY()).withHeight(
@@ -267,75 +350,261 @@ void QuickViewComponent::resized()
             labels[index].setBounds(
                 labelArea.reduced(1, 0));
 
-            // TouchBands are narrower and centered.
+            //======================================================
+            // Filter buttons
+            //======================================================
+
+            // Reserve the same height in every column.
+            // This keeps all TouchBands aligned vertically.
+
+            auto buttonArea =
+                columnArea.removeFromTop(filterButtonHeight);
+
+            columnArea.removeFromTop(filterButtonBottomGap);
+
+            // PRE LOW: EQ1 + EQ2
+            if (block == 0 && column == 0)
+            {
+                const int buttonWidth =
+                    (buttonArea.getWidth() - filterButtonGap) / 2;
+
+                filterButtons[0].setBounds(
+                    buttonArea.removeFromLeft(buttonWidth));
+
+                buttonArea.removeFromLeft(filterButtonGap);
+
+                filterButtons[1].setBounds(buttonArea);
+            }
+
+            // PRE HIGH: EQ1 + EQ2
+            else if (block == 0 && column == 2)
+            {
+                const int buttonWidth =
+                    (buttonArea.getWidth() - filterButtonGap) / 2;
+
+                filterButtons[2].setBounds(
+                    buttonArea.removeFromLeft(buttonWidth));
+
+                buttonArea.removeFromLeft(filterButtonGap);
+
+                filterButtons[3].setBounds(buttonArea);
+            }
+
+            // POST LOW: EQ3
+            else if (block == 2 && column == 0)
+            {
+                filterButtons[4].setBounds(buttonArea);
+            }
+
+            // POST HIGH: EQ3
+            else if (block == 2 && column == 2)
+            {
+                filterButtons[5].setBounds(buttonArea);
+            }
+
+            //======================================================
+            // TouchBand and visualization meter
+            //======================================================
 
             auto bandArea = columnArea.reduced(
                 bandInset, 0);
 
-            touchBands[index].setBounds(
-                bandArea);
+            // Reserve a narrow strip on the right for the meter.
+            auto meterArea =
+                bandArea.removeFromRight(meterWidth);
+
+            bandArea.removeFromRight(meterGap);
+
+            touchBands[index].setBounds(bandArea);
+
+            meters[index].setBounds(meterArea);
         }
     }
 }
 
 
-
 //void QuickViewComponent::resized()
 //{
-//    auto area =
-//        getLocalBounds().reduced(12);
+//    auto area = getLocalBounds().reduced(12);
 //
-//    const int blockWidth =
-//        area.getWidth() / 3;
+//    //==============================================================
+//    // Horizontal geometry
+//    //==============================================================
+//
+//    constexpr int blockGap = 16;
+//    constexpr int blockSidePadding = 6;
+//    constexpr int columnGap = 10;
+//    constexpr int bandInset = 5;
+//
+//    const int totalBlockGaps = 2 * blockGap;
+//
+//    const int totalBlockWidth =
+//        juce::jmax(0, area.getWidth() - totalBlockGaps);
+//
+//    //==============================================================
+//    // Vertical geometry
+//    //==============================================================
 //
 //    const int headerHeight =
 //        juce::jmax(28, area.getHeight() / 9);
 //
+//    const int headerGap = 8;
+//
 //    const int labelHeight =
-//        juce::jmax(20, area.getHeight() / 12);
+//        juce::jmax(24, area.getHeight() / 12);
+//
+//    const int labelGap = 5;
+//
+//    //==============================================================
+//    // Three blocks
+//    //==============================================================
 //
 //    for (int block = 0; block < 3; ++block)
 //    {
-//        auto blockArea =
-//            area.removeFromLeft(blockWidth);
+//        // Calculate both edges independently.
+//        // This distributes rounding differences evenly.
 //
-//        // Small horizontal spacing between blocks.
-//        blockArea = blockArea.reduced(8, 0);
+//        const int blockLeft =
+//            area.getX()
+//            + (totalBlockWidth * block) / 3
+//            + block * blockGap;
+//
+//        const int blockRight =
+//            area.getX()
+//            + (totalBlockWidth * (block + 1)) / 3
+//            + block * blockGap;
+//
+//        auto blockArea = juce::Rectangle<int>(
+//            blockLeft,
+//            area.getY(),
+//            blockRight - blockLeft,
+//            area.getHeight());
+//
+//        blockArea = blockArea.reduced(
+//            blockSidePadding, 0);
+//
+//        //==========================================================
+//        // Block heading
+//        //==========================================================
 //
 //        blockLabels[block].setBounds(
 //            blockArea.removeFromTop(headerHeight));
 //
-//        blockArea.removeFromTop(8);
+//        blockArea.removeFromTop(headerGap);
 //
-//        // Three equal-width vertical touch bands.
-//        const int columnWidth =
-//            blockArea.getWidth() / 7;
+//        //==========================================================
+//        // Separate label and TouchBand areas
+//        //==========================================================
+//
+//        auto labelsArea =
+//            blockArea.removeFromBottom(labelHeight);
+//
+//        blockArea.removeFromBottom(labelGap);
+//
+//        auto bandsArea = blockArea;
+//
+//        //==========================================================
+//        // Three equal-width columns
+//        //==========================================================
+//
+//        const int totalColumnWidth =
+//            juce::jmax(
+//                0,
+//                bandsArea.getWidth() - 2 * columnGap);
 //
 //        for (int column = 0; column < 3; ++column)
 //        {
+//            const int columnLeft =
+//                bandsArea.getX()
+//                + (totalColumnWidth * column) / 3
+//                + column * columnGap;
+//
+//            const int columnRight =
+//                bandsArea.getX()
+//                + (totalColumnWidth * (column + 1)) / 3
+//                + column * columnGap;
+//
+//            auto columnArea = juce::Rectangle<int>(
+//                columnLeft,
+//                bandsArea.getY(),
+//                columnRight - columnLeft,
+//                bandsArea.getHeight());
+//
 //            const std::size_t index =
 //                static_cast<std::size_t>(
 //                    block * 3 + column);
-//            // first put a gap
-//            blockArea.removeFromLeft(columnWidth);
-//            auto columnArea =
-//                blockArea.removeFromLeft(columnWidth);
 //
-//            columnArea = columnArea.reduced(5, 0);
-//            
+//            // Labels use the FULL column width.
+//
+//            auto labelArea = columnArea.withY(
+//                labelsArea.getY()).withHeight(
+//                    labelsArea.getHeight());
+//
 //            labels[index].setBounds(
-//                columnArea.removeFromBottom(labelHeight));
-//            
-//            columnArea.removeFromBottom(5);
+//                labelArea.reduced(1, 0));
+//
+//            // TouchBands are narrower and centered.
+//
+//            auto bandArea = columnArea.reduced(
+//                bandInset, 0);
 //
 //            touchBands[index].setBounds(
-//                columnArea);
+//                bandArea);
 //        }
-//        // also put a gap at the end
-//        blockArea.removeFromRight(columnWidth);
-//        
-//        // Leave the remainder for the next block.
-//        if (block < 2)
-//            area.removeFromLeft(8);
 //    }
 //}
+
+void QuickViewComponent::setFilterButtonCallback(
+    FilterButtonCallback callback)
+{
+    filterButtonCallback = std::move(callback);
+}
+
+void QuickViewComponent::setFilterButtonState(
+    std::size_t eqIndex,
+    bool isHigh,
+    bool isPass)
+{
+    // Same ordering as filterInfo above.
+    std::size_t buttonIndex = 0;
+
+    if (eqIndex == 0)
+        buttonIndex = isHigh ? 2 : 0;
+    else if (eqIndex == 1)
+        buttonIndex = isHigh ? 3 : 1;
+    else if (eqIndex == 2)
+        buttonIndex = isHigh ? 5 : 4;
+    else
+        return;
+
+    filterPassStates[buttonIndex] = isPass;
+
+    filterButtons[buttonIndex].setButtonText(
+        isPass ? "P" : "S");
+
+    filterButtons[buttonIndex].repaint();
+}
+
+void QuickViewComponent::setVisualizationValue(
+    Control control,
+    float value)
+{
+    const auto index = static_cast<std::size_t>(control);
+
+    if (index >= numControls)
+        return;
+
+    meters[index].setValue(value);
+}
+
+void QuickViewComponent::setControlHighlighted(
+    Control control,
+    bool highlighted)
+{
+    const auto index = static_cast<std::size_t>(control);
+
+    if (index >= numControls)
+        return;
+
+    meters[index].setHighlighted(highlighted);
+}

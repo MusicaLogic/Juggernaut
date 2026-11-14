@@ -16,7 +16,8 @@
 //==============================================================================
 
 class JuggernautAudioProcessorEditor::LowerPanelComponent
-    : public juce::Component
+    : public juce::Component,
+        private juce::Timer
 {
 public:
 
@@ -58,34 +59,113 @@ public:
               
       quickView.setGestureCallbacks(
 
-          // Gesture starts.
+          //==============================================================
+          // Gesture starts
+          //==============================================================
+
           [this](QuickViewComponent::Control control)
           {
-              // Capture the current values of the parameters
-              // affected by this particular gesture.
+              const auto index =
+                  static_cast<std::size_t>(control);
+
+              quickGestureValues[index] = 0.0f;
+              quickGestureActive[index] = true;
+
+              lastTimerTimeMs =
+                  juce::Time::getMillisecondCounterHiRes();
+
               quickMapper.beginGesture(
-                          static_cast<QuickParameterMapper::Control>(control));
+                  static_cast<QuickParameterMapper::Control>(
+                      control));
           },
 
-          // Gesture changes.
-          [this](QuickViewComponent::Control control, float amount)
+          //==============================================================
+          // Gesture changes
+          //==============================================================
+
+          [this](
+              QuickViewComponent::Control control,
+              float amount)
           {
-              // Apply the gesture to the underlying parameters.
-              // amount is in [-1, 1].
-              quickMapper.updateGesture(
-                          static_cast<QuickParameterMapper::Control>(control),
-                          amount);
+              const auto index =
+                  static_cast<std::size_t>(control);
+
+              // Remember the latest TouchBand position.
+              // The timer will interpret it as a movement speed.
+              quickGestureValues[index] =
+                  juce::jlimit(-1.0f, 1.0f, amount);
           },
 
-          // Gesture ends.
+          //==============================================================
+          // Gesture ends
+          //==============================================================
+
           [this](QuickViewComponent::Control control)
           {
-              // Finish the gesture.
-              // The resulting parameter values remain unchanged.
+              const auto index =
+                  static_cast<std::size_t>(control);
+
+              quickGestureActive[index] = false;
+              quickGestureValues[index] = 0.0f;
+
               quickMapper.endGesture(
-                          static_cast<QuickParameterMapper::Control>(control));
+                  static_cast<QuickParameterMapper::Control>(
+                      control));
           }
       );
+              
+//      quickView.setGestureCallbacks(
+//
+//          // Gesture starts.
+//          [this](QuickViewComponent::Control control)
+//          {
+//              // Capture the current values of the parameters
+//              // affected by this particular gesture.
+//              quickMapper.beginGesture(
+//                          static_cast<QuickParameterMapper::Control>(control));
+//          },
+//
+//          // Gesture changes.
+//          [this](QuickViewComponent::Control control, float amount)
+//          {
+//              // Apply the gesture to the underlying parameters.
+//              // amount is in [-1, 1].
+//              quickMapper.updateGesture(
+//                          static_cast<QuickParameterMapper::Control>(control),
+//                          amount);
+//          },
+//
+//          // Gesture ends.
+//          [this](QuickViewComponent::Control control)
+//          {
+//              // Finish the gesture.
+//              // The resulting parameter values remain unchanged.
+//              quickMapper.endGesture(
+//                          static_cast<QuickParameterMapper::Control>(control));
+//          }
+//      );
+
+      quickView.setFilterButtonCallback(
+          [this](
+              std::size_t eqIndex,
+              bool isHigh,
+              bool shouldPass)
+          {
+              quickMapper.setFilterPass(
+                  eqIndex,
+                  isHigh,
+                  shouldPass);
+          });
+    
+      lastTimerTimeMs =
+          juce::Time::getMillisecondCounterHiRes();
+    
+      startTimerHz(20);
+    }
+    
+    ~LowerPanelComponent() override
+    {
+        stopTimer();
     }
 
     //==========================================================================
@@ -165,12 +245,122 @@ public:
             case 5:
                 quickView.setVisible(true);
                 quickView.toFront(false);
+                
+                // Don't wait for the next timer tick.
+                refreshQuickView();
+                
                 break;
             
             default:
                 break;
         }
     }
+    
+    void refreshQuickView()
+    {
+        // Update the nine visualization meters.
+        for (std::size_t i = 0;
+             i < static_cast<std::size_t>(
+            QuickViewComponent::numControls);
+             ++i)
+        {
+            const auto quickControl =
+                static_cast<QuickViewComponent::Control>(i);
+
+            const auto mapperControl =
+                static_cast<QuickParameterMapper::Control>(i);
+
+            const float value =
+                quickMapper.getVisualizationValue(mapperControl);
+
+            quickView.setVisualizationValue(
+                quickControl,
+                value);
+        }
+
+        // Update the six filter buttons.
+        for (std::size_t eq = 0; eq < 3; ++eq)
+        {
+            quickView.setFilterButtonState(
+                eq,
+                false,
+                quickMapper.isFilterPass(eq, false));
+
+            quickView.setFilterButtonState(
+                eq,
+                true,
+                quickMapper.isFilterPass(eq, true));
+        }
+    }
+    
+    void timerCallback() override
+    {
+        const double nowMs =
+            juce::Time::getMillisecondCounterHiRes();
+
+        double deltaTime =
+            (nowMs - lastTimerTimeMs) / 1000.0;
+
+        lastTimerTimeMs = nowMs;
+
+        // Avoid unusually large jumps after a delayed timer callback.
+        deltaTime = juce::jlimit(
+            0.0,
+            0.1,
+            deltaTime);
+
+        //==============================================================
+        // Continuous TouchBand processing
+        //==============================================================
+
+        constexpr float maximumSpeed = 2.5f;
+
+        for (std::size_t i = 0;
+             i < quickGestureActive.size();
+             ++i)
+        {
+            if (!quickGestureActive[i])
+                continue;
+
+            const float gesture =
+                quickGestureValues[i];
+
+            if (std::abs(gesture) < 0.0001f)
+                continue;
+
+            // TouchBand already applies a quadratic response.
+            // Therefore, we use its value directly here.
+            const float speed =
+                maximumSpeed * std::abs(gesture);
+
+            // Convert speed into an increment for this timer tick.
+            const float increment =
+                std::copysign(
+                    speed * static_cast<float>(deltaTime),
+                    gesture);
+
+            quickMapper.updateGestureIncremental(
+                static_cast<QuickParameterMapper::Control>(i),
+                increment);
+        }
+
+        //==============================================================
+        // Visualization and filter-button updates
+        //==============================================================
+
+        if (quickView.isVisible())
+            refreshQuickView();
+    }
+
+//    void timerCallback() override
+//    {
+//        // There is no reason to poll the Quick View when
+//        // another component is being displayed.
+//        if (!quickView.isVisible())
+//            return;
+//
+//        refreshQuickView();
+//    }
 
 private:
 
@@ -196,6 +386,14 @@ private:
     std::array<HypeClipperComponent, numHypeClippers> hypeClippers;
     QuickViewComponent quickView;
     QuickParameterMapper quickMapper;
+    
+    std::array<float, QuickViewComponent::numControls>
+        quickGestureValues {};
+
+    std::array<bool, QuickViewComponent::numControls>
+        quickGestureActive {};
+
+    double lastTimerTimeMs = 0.0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(
         LowerPanelComponent)
@@ -303,7 +501,7 @@ JuggernautAudioProcessorEditor(
     setSize(800, 600);
 
     // Start with the first EQ visible.
-    showComponent(0);
+    showComponent(5);
 }
 
 

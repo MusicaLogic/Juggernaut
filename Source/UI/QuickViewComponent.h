@@ -16,6 +16,59 @@
 
 #include <array>
 #include <functional>
+#include <cmath>
+
+class VisualizationMeter : public juce::Component
+{
+public:
+    void setValue(float newValue)
+    {
+        newValue = juce::jlimit(0.0f, 1.0f, newValue);
+
+        if (std::abs(value - newValue) > 0.001f)
+        {
+            value = newValue;
+            repaint();
+        }
+    }
+
+    void setHighlighted(bool shouldHighlight)
+    {
+        if (highlighted != shouldHighlight)
+        {
+            highlighted = shouldHighlight;
+            repaint();
+        }
+    }
+
+    void paint(juce::Graphics& g) override
+    {
+        auto bounds = getLocalBounds().toFloat().reduced(1.0f);
+
+        const auto trackColour =
+            VisualStyle::Palette::orange.dim.withAlpha(
+                highlighted ? 0.45f : 0.16f);
+
+        const auto fillColour =
+            VisualStyle::Palette::orange.highlight.withAlpha(
+                highlighted ? 1.0f : 0.45f);
+
+        g.setColour(trackColour);
+        g.fillRoundedRectangle(bounds, 2.0f);
+
+        const float fillHeight = bounds.getHeight() * value;
+
+        auto fill = bounds.withTop(
+            bounds.getBottom() - fillHeight);
+
+        g.setColour(fillColour);
+        g.fillRoundedRectangle(fill, 2.0f);
+    }
+
+private:
+    float value = 0.5f;
+    bool highlighted = false;
+};
 
 class QuickViewComponent final : public juce::Component
 {
@@ -56,6 +109,28 @@ public:
 
     void paint(juce::Graphics& g) override;
     void resized() override;
+    
+    // pass / shelf button callbacks
+    using FilterButtonCallback =
+        std::function<void(
+            std::size_t eqIndex,
+            bool isHigh,
+            bool shouldPass)>;
+    
+    void setFilterButtonCallback(FilterButtonCallback callback);
+    
+    void setFilterButtonState(
+        std::size_t eqIndex,
+        bool isHigh,
+        bool isPass);
+    
+    void setVisualizationValue(
+        Control control,
+        float value);
+
+    void setControlHighlighted(
+        Control control,
+        bool highlighted);
 
 private:
 
@@ -124,6 +199,16 @@ private:
         juce::Label& label,
         const juce::String& text,
         bool isBlockLabel);
+    
+    // shelf / pass buttons
+    std::array<juce::TextButton, 6> filterButtons;
+    std::array<bool, 6> filterPassStates {};
+    
+    // visualization meters
+    std::array<VisualizationMeter, numControls> meters;
+    
+    // callback member
+    FilterButtonCallback filterButtonCallback;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(
         QuickViewComponent)

@@ -16,6 +16,7 @@
 #include "UI/QuickViewComponent.h"
 #include "UI/QuickParameterMapper.h"
 #include <array>
+#include <cmath>
 
 //==============================================================================
 /**

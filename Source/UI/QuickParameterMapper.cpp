@@ -20,16 +20,20 @@ namespace
 {
     constexpr float minimumGainDb = -12.0f;
     constexpr float maximumGainDb = 6.0f;
-    constexpr float shelfGainThreshold = -6.0f;
+//    constexpr float shelfGainThreshold = -6.0f;
 
     constexpr float minimumPreGainDb = 0.0f;
     constexpr float maximumPreGainDb = 48.0f;
+
+    constexpr float minQ = 0.1f;
+    constexpr float maxQ = 2.0f;
 
     constexpr float minimumPostGainDb = -16.0f;
     constexpr float maximumPostGainDb = 0.0f;
 
     constexpr float minimumLowFrequency = 20.0f;
     constexpr float maximumLowFrequency = 250.0f;
+    constexpr float lowInertiaFrequency = 150.0f;
 
     constexpr float minimumMidFrequency = 250.0f;
     constexpr float maximumMidFrequency = 3000.0f;
@@ -37,6 +41,7 @@ namespace
 
     constexpr float minimumHighFrequency = 3000.0f;
     constexpr float maximumHighFrequency = 20000.0f;
+    constexpr float highInertiaFrequency = 10000.0f;
 
     // Relative locked post-gain relationship:
     //
@@ -82,6 +87,46 @@ namespace
             0.0f,
             1.0f,
             response);
+    }
+
+    float clamp01(float value)
+    {
+        return juce::jlimit(0.0f, 1.0f, value);
+    }
+
+    float interpolate(
+        float start,
+        float target,
+        float amount)
+    {
+        return start + (target - start) * clamp01(amount);
+    }
+
+    float normalizedValue(
+        float value,
+        float minimum,
+        float maximum)
+    {
+        if (std::abs(maximum - minimum) < 0.000001f)
+            return 0.5f;
+
+        return clamp01(
+            (value - minimum) / (maximum - minimum));
+    }
+
+    float mapRange(
+        float value,
+        float inMin,
+        float inMax,
+        float outMin,
+        float outMax)
+    {
+        if (inMax <= inMin)
+            return outMin;
+
+        return outMin +
+            (value - inMin) / (inMax - inMin)
+            * (outMax - outMin);
     }
 }
 
@@ -208,7 +253,7 @@ void QuickParameterMapper::addSnapshot(
 
     auto* parameter =
         dynamic_cast<Parameter*>(apvts.getParameter(parameterID));
-
+//    DBG("parameter: " << parameterID);
     auto* rawValue =
         apvts.getRawParameterValue(parameterID);
 
@@ -235,7 +280,7 @@ void QuickParameterMapper::addEQSnapshots(
     GestureState& state,
     std::size_t eqIndex,
     const juce::String& bandName,
-    bool includeType)
+    bool isMid)
 {
     addSnapshot(
         state,
@@ -244,16 +289,16 @@ void QuickParameterMapper::addEQSnapshots(
     addSnapshot(
         state,
         eqID(eqIndex, bandName + "Gain"));
+    
+    addSnapshot(
+            state,
+            eqID(eqIndex, bandName + "Q"));
 
-    if (includeType)
+    if (!isMid)
     {
         addSnapshot(
             state,
             eqID(eqIndex, bandName + "Type"));
-    }else{
-        addSnapshot(
-            state,
-            eqID(eqIndex, bandName + "Q"));
     }
 }
 
@@ -300,18 +345,18 @@ void QuickParameterMapper::configureGesture(
         // --------------------------------------------------------
 
         case Control::preLow:
-            addEQSnapshots(state, 0, "Left", true);
-            addEQSnapshots(state, 1, "Left", true);
+            addEQSnapshots(state, 0, "Left", false);
+            addEQSnapshots(state, 1, "Left", false);
             break;
 
         case Control::preMid:
-            addEQSnapshots(state, 0, "Middle", false);
-            addEQSnapshots(state, 1, "Middle", false);
+            addEQSnapshots(state, 0, "Middle", true);
+            addEQSnapshots(state, 1, "Middle", true);
             break;
 
         case Control::preHigh:
-            addEQSnapshots(state, 0, "Right", true);
-            addEQSnapshots(state, 1, "Right", true);
+            addEQSnapshots(state, 0, "Right", false);
+            addEQSnapshots(state, 1, "Right", false);
             break;
 
         // --------------------------------------------------------
@@ -364,15 +409,15 @@ void QuickParameterMapper::configureGesture(
         // --------------------------------------------------------
 
         case Control::postLow:
-            addEQSnapshots(state, 2, "Left", true);
+            addEQSnapshots(state, 2, "Left", false);
             break;
 
         case Control::postMid:
-            addEQSnapshots(state, 2, "Middle", false);
+            addEQSnapshots(state, 2, "Middle", true);
             break;
 
         case Control::postHigh:
-            addEQSnapshots(state, 2, "Right", true);
+            addEQSnapshots(state, 2, "Right", false);
             break;
 
         case Control::count:
@@ -444,6 +489,34 @@ void QuickParameterMapper::updateGesture(
     }
 }
 
+void QuickParameterMapper::updateGestureIncremental(
+    Control control,
+    float amount)
+{
+    auto& state = gestures[getControlIndex(control)];
+
+    if (!state.active)
+        return;
+
+    // Apply this small increment using the existing mapping.
+    updateGesture(control, amount);
+
+    // Rebase the snapshots to the newly applied values.
+    // The next update will therefore build on the current state.
+    for (auto& snapshot : state.parameters)
+    {
+        if (snapshot.parameter == nullptr)
+            continue;
+
+        snapshot.startNormalized =
+            snapshot.parameter->getValue();
+
+        snapshot.startValue =
+            snapshot.parameter->convertFrom0to1(
+                snapshot.startNormalized);
+    }
+}
+
 void QuickParameterMapper::endGesture(Control control)
 {
     auto& state = gestures[getControlIndex(control)];
@@ -470,259 +543,525 @@ void QuickParameterMapper::updateEQControl(
     GestureState& state,
     float amount)
 {
-    juce::String bandName;
+    struct BandConfig
+    {
+        juce::String name;
+        std::array<std::size_t, 2> eqIndices;
+        std::size_t count;
 
-    float minimumFrequency = minimumLowFrequency;
-    float maximumFrequency = maximumLowFrequency;
+        float minimumFrequency;
+        float maximumFrequency;
 
-    bool frequencyIncreasesWhenMovingUp = false;
-    bool isEdgeBand = false;
+        bool isMid;
+        bool isHigh;
+    };
 
-    std::array<std::size_t, 2> eqIndices {};
-    std::size_t numEQs = 0;
+    BandConfig config;
 
     switch (control)
     {
         case Control::preLow:
-            bandName = "Left";
-            eqIndices = { 0, 1 };
-            numEQs = 2;
-            isEdgeBand = true;
-            frequencyIncreasesWhenMovingUp = false;
+            config = { "Left", { 0, 1 }, 2,
+                20.0f, 250.0f, false, false };
             break;
 
         case Control::preMid:
-            bandName = "Middle";
-            eqIndices = { 0, 1 };
-            numEQs = 2;
-            minimumFrequency = minimumMidFrequency;
-            maximumFrequency = maximumMidFrequency;
-            frequencyIncreasesWhenMovingUp = false;
+            config = { "Middle", { 0, 1 }, 2,
+                250.0f, 3000.0f, true, false };
             break;
 
         case Control::preHigh:
-            bandName = "Right";
-            eqIndices = { 0, 1 };
-            numEQs = 2;
-            minimumFrequency = minimumHighFrequency;
-            maximumFrequency = maximumHighFrequency;
-            isEdgeBand = true;
-            frequencyIncreasesWhenMovingUp = true;
+            config = { "Right", { 0, 1 }, 2,
+                3000.0f, 20000.0f, false, true };
             break;
 
         case Control::postLow:
-            bandName = "Left";
-            eqIndices = { 2, 2 };
-            numEQs = 1;
-            isEdgeBand = true;
-            frequencyIncreasesWhenMovingUp = false;
+            config = { "Left", { 2, 2 }, 1,
+                20.0f, 250.0f, false, false };
             break;
 
         case Control::postMid:
-            bandName = "Middle";
-            eqIndices = { 2, 2 };
-            numEQs = 1;
-            minimumFrequency = minimumMidFrequency;
-            maximumFrequency = maximumMidFrequency;
-            frequencyIncreasesWhenMovingUp = false;
+            config = { "Middle", { 2, 2 }, 1,
+                250.0f, 3000.0f, true, false };
             break;
 
         case Control::postHigh:
-            bandName = "Right";
-            eqIndices = { 2, 2 };
-            numEQs = 1;
-            minimumFrequency = minimumHighFrequency;
-            maximumFrequency = maximumHighFrequency;
-            isEdgeBand = true;
-            frequencyIncreasesWhenMovingUp = true;
+            config = { "Right", { 2, 2 }, 1,
+                3000.0f, 20000.0f, false, true };
             break;
 
         default:
             return;
     }
 
-    for (std::size_t i = 0; i < numEQs; ++i)
+    const float fraction = getGestureFraction(
+        amount,
+        gainResponse);
+
+    if (fraction < 0.00001f)
+        return;
+
+    for (std::size_t i = 0; i < config.count; ++i)
     {
-        const auto eqIndex = eqIndices[i];
+        const auto eqIndex = config.eqIndices[i];
 
-        const auto frequencyID =
-            eqID(eqIndex, bandName + "Frequency");
+        auto* frequency = findSnapshot(
+            state,
+            eqID(eqIndex, config.name + "Frequency"));
 
-        const auto gainID =
-            eqID(eqIndex, bandName + "Gain");
+        auto* gain = findSnapshot(
+            state,
+            eqID(eqIndex, config.name + "Gain"));
 
-        auto* frequencySnapshot =
-            findSnapshot(state, frequencyID);
+        auto* q = findSnapshot(
+            state,
+            eqID(eqIndex, config.name + "Q"));
 
-        auto* gainSnapshot =
-            findSnapshot(state, gainID);
-
-        if (frequencySnapshot == nullptr
-            || gainSnapshot == nullptr)
+        if (!frequency || !gain || !q)
             continue;
 
-        // --------------------------------------------------------
-        // Frequency
-        // --------------------------------------------------------
+        // ======================================================
+        // MID BAND
+        // ======================================================
 
-        auto& frequencyParameter =
-            *frequencySnapshot->parameter;
-
-        const float minimumFrequencyNormal =
-            normalizedLimit(
-                frequencyParameter,
-                minimumFrequency);
-
-        const float maximumFrequencyNormal =
-            normalizedLimit(
-                frequencyParameter,
-                maximumFrequency);
-
-        // Low: up = lower frequency.
-        // High: up = higher frequency.
-        // Mid: up or down = move toward center
-        const bool isMid =
-            control == Control::preMid ||
-            control == Control::postMid;
-        if (isMid)
+        if (config.isMid)
         {
-            const float fraction =
-                getGestureFraction(amount, midFrequencyResponse);
+            const float targetFrequency =
+                midInertiaFrequency;
 
-            const float startHz = frequencySnapshot->startValue;
+            const float startFrequency =
+                frequency->startValue;
 
-            // Interpolate in logarithmic frequency space.
-            const float newHz =
-                std::exp(
-                    std::log(startHz) +
-                    (std::log(midInertiaFrequency) - std::log(startHz))
-                        * fraction);
-
-            setActualValue(
-                *frequencySnapshot->parameter,
-                newHz);
-        }
-        else
-        {
-            // Keep your existing Low / High frequency behavior here.
-            const float frequencyGesture =
-            frequencyIncreasesWhenMovingUp
-            ? amount
-            : -amount;
-            
-            const float newFrequencyNormal =
-            applyToward(
-                        frequencySnapshot->startNormalized,
-                        frequencyGesture,
-                        minimumFrequencyNormal,
-                        maximumFrequencyNormal,
-                        frequencyResponse);
-            
             const float newFrequency =
-            frequencyParameter.convertFrom0to1(
-                                               newFrequencyNormal);
-            
+                std::exp(
+                    std::log(startFrequency)
+                    + fraction *
+                    (std::log(targetFrequency)
+                     - std::log(startFrequency)));
+
             setActualValue(
-                           frequencyParameter,
-                           newFrequency);
+                *frequency->parameter,
+                newFrequency);
+
+            const auto qRange =
+                q->parameter->getNormalisableRange();
+
+            const float newQ =
+                interpolate(
+                    q->startValue,
+                    qRange.start,
+                    fraction);
+
+            setActualValue(
+                *q->parameter,
+                newQ);
         }
         
-        if (isMid)
+        // ======================================================
+        // LOW / HIGH BANDS
+        // ======================================================
+
+        else
         {
-            auto* qSnapshot = findSnapshot(
+            auto* type = findSnapshot(
                 state,
-                eqID(eqIndex, "MiddleQ"));
-            
-            if (qSnapshot != nullptr)
+                eqID(eqIndex, config.name + "Type"));
+
+            // Choice 0 = Shelf
+            // Choice 1 = Pass
+            const bool isPass =
+                type != nullptr && type->startValue > 0.5f;
+
+            const auto qRange =
+                q->parameter->getNormalisableRange();
+
+            if (!isPass)
             {
-                const float fraction =
-                    getGestureFraction(amount, midQResponse);
+                // --------------------------------------------------
+                // SHELF: converge towards a musically useful point
+                // --------------------------------------------------
 
-                const float startQ = qSnapshot->startValue;
+                const float targetFrequency =
+                    config.isHigh
+                        ? highInertiaFrequency
+                        : lowInertiaFrequency;
 
-                const float minimumQ =
-                    qSnapshot->parameter
-                        ->getNormalisableRange().start;
+                // Use logarithmic interpolation for frequency.
+                const float startFrequency =
+                    frequency->startValue;
 
-                // Move Q downward in logarithmic space.
-                const float newQ =
+                const float newFrequency =
                     std::exp(
-                        std::log(startQ) +
-                        (std::log(minimumQ) - std::log(startQ))
-                            * fraction);
-                
+                        std::log(startFrequency)
+                        + fraction *
+                        (std::log(targetFrequency)
+                         - std::log(startFrequency)));
+
                 setActualValue(
-                    *qSnapshot->parameter,
+                    *frequency->parameter,
+                    newFrequency);
+
+                // Broad shelf: converge towards minimum Q.
+                const float newQ =
+                    interpolate(
+                        q->startValue,
+                        qRange.start,
+                        fraction);
+
+                setActualValue(
+                    *q->parameter,
                     newQ);
             }
-        }
-
-        // --------------------------------------------------------
-        // Gain
-        // --------------------------------------------------------
-
-        auto& gainParameter =
-            *gainSnapshot->parameter;
-
-        const float minimumGainNormal =
-            normalizedLimit(
-                gainParameter,
-                minimumGainDb);
-
-        const float maximumGainNormal =
-            normalizedLimit(
-                gainParameter,
-                maximumGainDb);
-
-        // Up increases gain; down decreases gain.
-        const float newGainNormal =
-            QuickGestureMath::apply(
-                gainSnapshot->startNormalized,
-                amount,
-                minimumGainNormal,
-                maximumGainNormal,
-                gainResponse);
-
-        const float newGainDb =
-            gainParameter.convertFrom0to1(
-                newGainNormal);
-
-        setActualValue(
-            gainParameter,
-            newGainDb);
-
-        // --------------------------------------------------------
-        // Shelf / pass conversion
-        // --------------------------------------------------------
-
-        if (isEdgeBand)
-        {
-            const auto typeID =
-                eqID(eqIndex, bandName + "Type");
-
-            auto* typeSnapshot =
-                findSnapshot(state, typeID);
-
-            if (typeSnapshot != nullptr)
+            else
             {
-                // Choice 0 = shelf.
-                // Choice 1 = pass.
-                //
-                // At -6 dB, use the pass filter.
-                // Above -6 dB, restore the shelf.
+                // --------------------------------------------------
+                // PASS: preserve the existing boundary behaviour
+                // --------------------------------------------------
 
-                const float typeValue =
-                    newGainDb > shelfGainThreshold
-                        ? 0.0f
-                        : 1.0f;
+                const float targetFrequency =
+                    config.isHigh
+                        ? (amount > 0.0f
+                            ? config.maximumFrequency
+                            : config.minimumFrequency)
+                        : (amount > 0.0f
+                            ? config.minimumFrequency
+                            : config.maximumFrequency);
+
+                const float targetQ =
+                    amount > 0.0f
+                        ? qRange.start
+                        : qRange.end;
 
                 setActualValue(
-                    *typeSnapshot->parameter,
-                    typeValue);
+                    *frequency->parameter,
+                    interpolate(
+                        frequency->startValue,
+                        targetFrequency,
+                        fraction));
+
+                setActualValue(
+                    *q->parameter,
+                    interpolate(
+                        q->startValue,
+                        targetQ,
+                        fraction));
             }
         }
+
+//        // ======================================================
+//        // LOW / HIGH BANDS
+//        // ======================================================
+//
+//        else
+//        {
+//            const float targetFrequency =
+//                config.isHigh
+//                    ? (amount > 0.0f
+//                        ? config.maximumFrequency
+//                        : config.minimumFrequency)
+//                    : (amount > 0.0f
+//                        ? config.minimumFrequency
+//                        : config.maximumFrequency);
+//
+//            const auto qRange =
+//                q->parameter->getNormalisableRange();
+//
+//            const float targetQ =
+//                amount > 0.0f
+//                    ? qRange.start
+//                    : qRange.end;
+//
+//            setActualValue(
+//                *frequency->parameter,
+//                interpolate(
+//                    frequency->startValue,
+//                    targetFrequency,
+//                    fraction));
+//
+//            setActualValue(
+//                *q->parameter,
+//                interpolate(
+//                    q->startValue,
+//                    targetQ,
+//                    fraction));
+//        }
+
+        // ======================================================
+        // GAIN (all bands)
+        // ======================================================
+
+        const float targetGain =
+            amount > 0.0f
+                ? maximumGainDb
+                : minimumGainDb;
+
+        setActualValue(
+            *gain->parameter,
+            interpolate(
+                gain->startValue,
+                targetGain,
+                fraction));
     }
 }
+
+//void QuickParameterMapper::updateEQControl(
+//    Control control,
+//    GestureState& state,
+//    float amount)
+//{
+//    juce::String bandName;
+//
+//    float minimumFrequency = minimumLowFrequency;
+//    float maximumFrequency = maximumLowFrequency;
+//
+//    bool frequencyIncreasesWhenMovingUp = false;
+//    bool isEdgeBand = false;
+//
+//    std::array<std::size_t, 2> eqIndices {};
+//    std::size_t numEQs = 0;
+//
+//    switch (control)
+//    {
+//        case Control::preLow:
+//            bandName = "Left";
+//            eqIndices = { 0, 1 };
+//            numEQs = 2;
+//            isEdgeBand = true;
+//            frequencyIncreasesWhenMovingUp = false;
+//            break;
+//
+//        case Control::preMid:
+//            bandName = "Middle";
+//            eqIndices = { 0, 1 };
+//            numEQs = 2;
+//            minimumFrequency = minimumMidFrequency;
+//            maximumFrequency = maximumMidFrequency;
+//            frequencyIncreasesWhenMovingUp = false;
+//            break;
+//
+//        case Control::preHigh:
+//            bandName = "Right";
+//            eqIndices = { 0, 1 };
+//            numEQs = 2;
+//            minimumFrequency = minimumHighFrequency;
+//            maximumFrequency = maximumHighFrequency;
+//            isEdgeBand = true;
+//            frequencyIncreasesWhenMovingUp = true;
+//            break;
+//
+//        case Control::postLow:
+//            bandName = "Left";
+//            eqIndices = { 2, 2 };
+//            numEQs = 1;
+//            isEdgeBand = true;
+//            frequencyIncreasesWhenMovingUp = false;
+//            break;
+//
+//        case Control::postMid:
+//            bandName = "Middle";
+//            eqIndices = { 2, 2 };
+//            numEQs = 1;
+//            minimumFrequency = minimumMidFrequency;
+//            maximumFrequency = maximumMidFrequency;
+//            frequencyIncreasesWhenMovingUp = false;
+//            break;
+//
+//        case Control::postHigh:
+//            bandName = "Right";
+//            eqIndices = { 2, 2 };
+//            numEQs = 1;
+//            minimumFrequency = minimumHighFrequency;
+//            maximumFrequency = maximumHighFrequency;
+//            isEdgeBand = true;
+//            frequencyIncreasesWhenMovingUp = true;
+//            break;
+//
+//        default:
+//            return;
+//    }
+//
+//    for (std::size_t i = 0; i < numEQs; ++i)
+//    {
+//        const auto eqIndex = eqIndices[i];
+//
+//        const auto frequencyID =
+//            eqID(eqIndex, bandName + "Frequency");
+//
+//        const auto gainID =
+//            eqID(eqIndex, bandName + "Gain");
+//
+//        auto* frequencySnapshot =
+//            findSnapshot(state, frequencyID);
+//
+//        auto* gainSnapshot =
+//            findSnapshot(state, gainID);
+//
+//        if (frequencySnapshot == nullptr
+//            || gainSnapshot == nullptr)
+//            continue;
+//
+//        // --------------------------------------------------------
+//        // Frequency
+//        // --------------------------------------------------------
+//
+//        auto& frequencyParameter =
+//            *frequencySnapshot->parameter;
+//
+//        const float minimumFrequencyNormal =
+//            normalizedLimit(
+//                frequencyParameter,
+//                minimumFrequency);
+//
+//        const float maximumFrequencyNormal =
+//            normalizedLimit(
+//                frequencyParameter,
+//                maximumFrequency);
+//
+//        // Low: up = lower frequency.
+//        // High: up = higher frequency.
+//        // Mid: up or down = move toward center
+//        const bool isMid =
+//            control == Control::preMid ||
+//            control == Control::postMid;
+//        if (isMid)
+//        {
+//            const float fraction =
+//                getGestureFraction(amount, midFrequencyResponse);
+//
+//            const float startHz = frequencySnapshot->startValue;
+//
+//            // Interpolate in logarithmic frequency space.
+//            const float newHz =
+//                std::exp(
+//                    std::log(startHz) +
+//                    (std::log(midInertiaFrequency) - std::log(startHz))
+//                        * fraction);
+//
+//            setActualValue(
+//                *frequencySnapshot->parameter,
+//                newHz);
+//        }
+//        else
+//        {
+//            // Keep your existing Low / High frequency behavior here.
+//            const float frequencyGesture =
+//            frequencyIncreasesWhenMovingUp
+//            ? amount
+//            : -amount;
+//            
+//            const float newFrequencyNormal =
+//            applyToward(
+//                        frequencySnapshot->startNormalized,
+//                        frequencyGesture,
+//                        minimumFrequencyNormal,
+//                        maximumFrequencyNormal,
+//                        frequencyResponse);
+//            
+//            const float newFrequency =
+//            frequencyParameter.convertFrom0to1(
+//                                               newFrequencyNormal);
+//            
+//            setActualValue(
+//                           frequencyParameter,
+//                           newFrequency);
+//        }
+//        
+//        if (isMid)
+//        {
+//            auto* qSnapshot = findSnapshot(
+//                state,
+//                eqID(eqIndex, "MiddleQ"));
+//            
+//            if (qSnapshot != nullptr)
+//            {
+//                const float fraction =
+//                    getGestureFraction(amount, midQResponse);
+//
+//                const float startQ = qSnapshot->startValue;
+//
+//                const float minimumQ =
+//                    qSnapshot->parameter
+//                        ->getNormalisableRange().start;
+//
+//                // Move Q downward in logarithmic space.
+//                const float newQ =
+//                    std::exp(
+//                        std::log(startQ) +
+//                        (std::log(minimumQ) - std::log(startQ))
+//                            * fraction);
+//                
+//                setActualValue(
+//                    *qSnapshot->parameter,
+//                    newQ);
+//            }
+//        }
+//
+//        // --------------------------------------------------------
+//        // Gain
+//        // --------------------------------------------------------
+//
+//        auto& gainParameter =
+//            *gainSnapshot->parameter;
+//
+//        const float minimumGainNormal =
+//            normalizedLimit(
+//                gainParameter,
+//                minimumGainDb);
+//
+//        const float maximumGainNormal =
+//            normalizedLimit(
+//                gainParameter,
+//                maximumGainDb);
+//
+//        // Up increases gain; down decreases gain.
+//        const float newGainNormal =
+//            QuickGestureMath::apply(
+//                gainSnapshot->startNormalized,
+//                amount,
+//                minimumGainNormal,
+//                maximumGainNormal,
+//                gainResponse);
+//
+//        const float newGainDb =
+//            gainParameter.convertFrom0to1(
+//                newGainNormal);
+//
+//        setActualValue(
+//            gainParameter,
+//            newGainDb);
+//
+//        // --------------------------------------------------------
+//        // Shelf / pass conversion
+//        // --------------------------------------------------------
+//
+//        if (isEdgeBand)
+//        {
+//            const auto typeID =
+//                eqID(eqIndex, bandName + "Type");
+//
+//            auto* typeSnapshot =
+//                findSnapshot(state, typeID);
+//
+//            if (typeSnapshot != nullptr)
+//            {
+//                // Choice 0 = shelf.
+//                // Choice 1 = pass.
+//                //
+//                // At -6 dB, use the pass filter.
+//                // Above -6 dB, restore the shelf.
+//
+//                const float typeValue =
+//                    newGainDb > shelfGainThreshold
+//                        ? 0.0f
+//                        : 1.0f;
+//
+//                setActualValue(
+//                    *typeSnapshot->parameter,
+//                    typeValue);
+//            }
+//        }
+//    }
+//}
 
 // ================================================================
 // DRIVE: Gain
@@ -851,4 +1190,346 @@ void QuickParameterMapper::updateDriveParameter(
 
         setActualValue(parameter, newValue);
     }
+}
+
+float QuickParameterMapper::getValue(
+    const juce::String& parameterID) const
+{
+    auto* value =
+        apvts.getRawParameterValue(parameterID);
+
+    jassert(value != nullptr);
+
+    return value != nullptr
+        ? value->load()
+        : 0.0f;
+}
+
+
+float QuickParameterMapper::getEdgeEQValue(
+    std::size_t eqIndex,
+    bool isHigh) const
+{
+    const juce::String band =
+        isHigh ? "Right" : "Left";
+
+    const float frequency =
+        getValue(eqID(eqIndex, band + "Frequency"));
+
+    const float gain =
+        getValue(eqID(eqIndex, band + "Gain"));
+
+    const float q =
+        getValue(eqID(eqIndex, band + "Q"));
+
+    const bool isPass =
+        isFilterPass(eqIndex, isHigh);
+
+    // ======================================================
+    // PASS FILTER
+    // ======================================================
+
+    if (isPass)
+    {
+        // Frequency: preserve the original directional mapping.
+        const float frequencyValue =
+            isHigh
+                ? normalizedValue(
+                    frequency,
+                    minimumHighFrequency,
+                    maximumHighFrequency)
+                : normalizedValue(
+                    frequency,
+                    maximumLowFrequency,
+                    minimumLowFrequency);
+
+        // Q: maximum Q = 0, minimum Q = 1.
+        const float qValue =
+            normalizedValue(
+                q,
+                maxQ,
+                minQ);
+
+        // Gain: minimum gain = 0, maximum gain = 1.
+        const float gainValue =
+            normalizedValue(
+                gain,
+                minimumGainDb,
+                maximumGainDb);
+
+        return (
+            frequencyValue +
+            qValue +
+            gainValue) / 3.0f;
+    }
+
+    // ======================================================
+    // SHELF FILTER
+    // ======================================================
+
+    const float inertiaFrequency =
+        isHigh
+            ? highInertiaFrequency
+            : lowInertiaFrequency;
+
+    const float minimumFrequency =
+        isHigh
+            ? minimumHighFrequency
+            : minimumLowFrequency;
+
+    const float maximumFrequency =
+        isHigh
+            ? maximumHighFrequency
+            : maximumLowFrequency;
+
+    // Frequency distance from the inertia point.
+    const float frequencyEdge =
+        frequency < inertiaFrequency
+            ? minimumFrequency
+            : maximumFrequency;
+
+    const float frequencyDistance =
+        normalizedValue(
+            std::abs(frequency - inertiaFrequency),
+            0.0f,
+            std::abs(inertiaFrequency - frequencyEdge));
+
+    // Q distance from minimum Q.
+    const float qDistance =
+        normalizedValue(
+            q,
+            minQ,
+            maxQ);
+
+    // Signed gain: -1 = minimum, +1 = maximum.
+    const float gainValue =
+        mapRange(
+            gain,
+            minimumGainDb,
+            maximumGainDb,
+            -1.0f,
+            1.0f);
+
+    constexpr float freqQContribution = 0.3f;
+
+    const float weighting =
+        1.0f - freqQContribution *
+        (frequencyDistance + qDistance);
+
+    return clamp01(
+        0.5f + 0.5f * weighting * gainValue);
+}
+
+
+//float QuickParameterMapper::getEdgeEQValue(
+//    std::size_t eqIndex,
+//    bool isHigh) const
+//{
+//    const juce::String band =
+//        isHigh ? "Right" : "Left";
+//
+//    const float frequency =
+//        getValue(eqID(
+//            eqIndex,
+//            band + "Frequency"));
+//
+//    const float gain =
+//        getValue(eqID(
+//            eqIndex,
+//            band + "Gain"));
+//
+//    const float q =
+//        getValue(eqID(
+//            eqIndex,
+//            band + "Q"));
+//
+//    const float frequencyValue =
+//        isHigh
+//            ? normalizedValue(
+//                frequency,
+//                minimumHighFrequency,
+//                maximumHighFrequency)
+//            : normalizedValue(
+//                frequency,
+//                maximumLowFrequency,
+//                minimumLowFrequency);
+//
+//    const float qValue =
+//        normalizedValue(
+//            q,
+//            maxQ,
+//            minQ);
+//
+//    const float gainValue =
+//        normalizedValue(
+//            gain,
+//            minimumGainDb,
+//            maximumGainDb);
+//
+//    return (
+//        frequencyValue +
+//        qValue +
+//        gainValue) / 3.0f;
+//}
+
+float QuickParameterMapper::getMidEQValue(
+    std::size_t eqIndex) const
+{
+    const float frequency =
+        getValue(eqID(eqIndex, "MiddleFrequency"));
+
+    const float gain =
+        getValue(eqID(eqIndex, "MiddleGain"));
+
+    const float q =
+        getValue(eqID(eqIndex, "MiddleQ"));
+
+    const float edgeFrequency =
+        frequency < midInertiaFrequency
+            ? minimumMidFrequency
+            : maximumMidFrequency;
+
+    const float frequencyDistance =
+        normalizedValue(
+            std::abs(frequency - midInertiaFrequency),
+            0.0f,
+            std::abs(midInertiaFrequency - edgeFrequency));
+
+    const float qDistance =
+        normalizedValue(
+            q,
+            minQ,
+            maxQ);
+
+    const float gainValue =
+        mapRange(
+            gain,
+            minimumGainDb,
+            maximumGainDb,
+            -1.0f,
+            1.0f);
+
+    constexpr float freqQContribution = 0.3f;
+
+    const float weighting =
+        1.0f - freqQContribution *
+        (frequencyDistance + qDistance);
+
+    return clamp01(
+        0.5f + 0.5f * weighting * gainValue);
+}
+
+float QuickParameterMapper::getVisualizationValue(
+    Control control) const
+{
+    switch (control)
+    {
+        // ======================================================
+        // PRE EQ
+        // ======================================================
+
+        case Control::preLow:
+            return (
+                getEdgeEQValue(0, false) +
+                getEdgeEQValue(1, false)) / 2.0f;
+
+        case Control::preMid:
+            return (
+                getMidEQValue(0) +
+                getMidEQValue(1)) / 2.0f;
+
+        case Control::preHigh:
+            return (
+                getEdgeEQValue(0, true) +
+                getEdgeEQValue(1, true)) / 2.0f;
+
+        // ======================================================
+        // DRIVE
+        // ======================================================
+
+        case Control::driveGain:
+        {
+            const float d1 =
+                getValue(clipID(0, "Pre"));
+
+            const float d2 =
+                getValue(clipID(1, "Pre"));
+
+            return (
+                normalizedValue(
+                    d1, minimumPreGainDb, maximumPreGainDb)
+                +
+                normalizedValue(
+                    d2, minimumPreGainDb, maximumPreGainDb)
+            ) / 2.0f;
+        }
+
+        case Control::driveBias:
+            return (
+                getValue(clipID(0, "Bias")) +
+                getValue(clipID(1, "Bias"))
+            ) / 2.0f;
+
+        case Control::driveTube:
+            return (
+                getValue(clipID(0, "Tube")) +
+                getValue(clipID(1, "Tube"))
+            ) / 2.0f;
+
+        // ======================================================
+        // POST EQ
+        // ======================================================
+
+        case Control::postLow:
+            return getEdgeEQValue(2, false);
+
+        case Control::postMid:
+            return getMidEQValue(2);
+
+        case Control::postHigh:
+            return getEdgeEQValue(2, true);
+
+        case Control::count:
+            break;
+    }
+
+    return 0.5f;
+}
+
+bool QuickParameterMapper::isFilterPass(
+    std::size_t eqIndex,
+    bool isHigh) const
+{
+    const juce::String band =
+        isHigh ? "Right" : "Left";
+
+    return getValue(
+        eqID(eqIndex, band + "Type")) > 0.5f;
+}
+
+void QuickParameterMapper::setFilterPass(
+    std::size_t eqIndex,
+    bool isHigh,
+    bool shouldPass)
+{
+    const juce::String band =
+        isHigh ? "Right" : "Left";
+
+    const auto id =
+        eqID(eqIndex, band + "Type");
+
+    auto* parameter =
+        dynamic_cast<Parameter*>(
+            apvts.getParameter(id));
+
+    if (parameter == nullptr)
+        return;
+
+    parameter->beginChangeGesture();
+
+    setActualValue(
+        *parameter,
+        shouldPass ? 1.0f : 0.0f);
+
+    parameter->endChangeGesture();
 }

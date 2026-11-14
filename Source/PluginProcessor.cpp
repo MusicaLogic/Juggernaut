@@ -125,7 +125,7 @@ JuggernautAudioProcessor::createParameterLayout()
     constexpr float minGain = -12.0f;
     constexpr float maxGain = 12.0f;
     constexpr float minQ = 0.1f;
-    constexpr float maxQ = 10.0f;
+    constexpr float maxQ = 2.0f;;
     constexpr float frequencySkew = 0.25f;
 
     auto frequencyAttributes = []

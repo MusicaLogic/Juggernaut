@@ -44,9 +44,26 @@ public:
     // amount must be in [-1, 1].
     // Positive = up, negative = down.
     void updateGesture(Control control, float amount);
+    void updateGestureIncremental(Control control, float amount);
 
     // Call when the TouchBand gesture ends.
     void endGesture(Control control);
+    
+    // Visualization function
+    float getVisualizationValue(Control control) const;
+    
+    float getValue(const juce::String& parameterID) const;
+    float getEdgeEQValue(std::size_t eqIndex, bool isHigh) const;
+    float getMidEQValue(std::size_t eqIndex) const;
+    
+    bool isFilterPass(
+        std::size_t eqIndex,
+        bool isHigh) const;
+
+    void setFilterPass(
+        std::size_t eqIndex,
+        bool isHigh,
+        bool shouldPass);
 
 private:
     using Parameter = juce::RangedAudioParameter;
