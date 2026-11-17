@@ -46,7 +46,7 @@ namespace
         bool locked)
     {
         if (locked)
-            return exp(2.89035 - 0.08*preGainDb) - 18;
+            return exp(3.1789535 - 0.05*preGainDb) - 24;
 //            return -16.0f * (preGainDb / 48.0f);
 
         return storedPostGainDb;

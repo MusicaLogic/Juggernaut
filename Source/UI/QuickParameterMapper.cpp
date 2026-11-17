@@ -1153,7 +1153,7 @@ void QuickParameterMapper::updateDriveGain(
                 juce::jlimit(
                     minimumPostGainDb,
                     maximumPostGainDb,
-                    expf(2.89035 - 0.08*newPreDb) - 18);
+                    expf(3.1789535 - 0.05*newPreDb) - 24);
 
         setActualValue(
             postParameter,
