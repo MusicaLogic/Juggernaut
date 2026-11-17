@@ -51,7 +51,7 @@ namespace
     //
     // Change in Post = -16 * (Change in Pre / 48)
 
-    constexpr float postGainRatio = -16.0f / 48.0f;
+//    constexpr float postGainRatio = -16.0f / 48.0f;
 
     const QuickGestureMath::Response gainResponse
     {
@@ -1140,14 +1140,20 @@ void QuickParameterMapper::updateDriveGain(
         const float preGainChange =
             newPreDb - preSnapshot->startValue;
 
-        const float postGainChange =
-            postGainRatio * preGainChange;
+//        const float postGainChange =
+//            postGainRatio * preGainChange;
 
+//        const float newPostDb =
+//            juce::jlimit(
+//                minimumPostGainDb,
+//                maximumPostGainDb,
+//                postSnapshot->startValue + postGainChange);
+        
         const float newPostDb =
-            juce::jlimit(
-                minimumPostGainDb,
-                maximumPostGainDb,
-                postSnapshot->startValue + postGainChange);
+                juce::jlimit(
+                    minimumPostGainDb,
+                    maximumPostGainDb,
+                    expf(2.89035 - 0.08*newPreDb) - 18);
 
         setActualValue(
             postParameter,

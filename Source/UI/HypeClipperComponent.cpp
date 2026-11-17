@@ -242,6 +242,7 @@ HypeClipperComponent(
 //                "pre",
 //                preSlider);
 //
+//
 //    biasAttachment =
 //        std::make_unique<
 //            juce::AudioProcessorValueTreeState::SliderAttachment>(
@@ -366,6 +367,8 @@ void HypeClipperComponent::configureMeter(
 {
     slider.setSliderStyle(
         juce::Slider::LinearVertical);
+    
+//    slider.setLookAndFeel(&getMeterLookAndFeelInstance());
 
     slider.setRange(-60.0, 6.0, 0.01);
     slider.setValue(-60.0);
@@ -391,7 +394,7 @@ void HypeClipperComponent::configureMeter(
 
     slider.setColour(
         juce::Slider::trackColourId,
-        VisualStyle::Palette::orange.disabled);
+        VisualStyle::Palette::orange.dim);
 
     slider.setColour(
         juce::Slider::backgroundColourId,
@@ -446,7 +449,8 @@ void HypeClipperComponent::configureLockButton()
 float HypeClipperComponent::getLockedPost(
     float preDb) const
 {
-    return -16*(preDb/48);
+    return exp(2.89035 - 0.08*preDb) - 18;
+//    return -16*(preDb/48);
 //    return -0.6f*preDb;
 }
 

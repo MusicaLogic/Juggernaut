@@ -131,7 +131,7 @@ public:
         //     target = 0
 
         const float level =
-            std::pow(std::clamp(10*rms, 0.0f, 0.8f), 5.0);
+            std::pow(std::clamp(10*rms, 0.0f, 0.5f), 2.0);
 
         const float target =
             1.0f - depth * level;
@@ -245,8 +245,8 @@ private:
     double sampleRate = 44100.0;
 
     // Sag response
-    float attackMs  = 5.0f;
-    float releaseMs = 80.0f;
+    float attackMs  = 40.0f;
+    float releaseMs = 250.0f;
 
     float depth = 0.5f;
 

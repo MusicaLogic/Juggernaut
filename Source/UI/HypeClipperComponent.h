@@ -3,7 +3,7 @@
 
     This file contains the basic framework code for a JUCE plugin editor.
 
-  ==============================================================================
+  ============================================================================== 
 */
 
 #pragma once
@@ -12,7 +12,32 @@
 #include "../PluginProcessor.h"
 #include "../Style/VisualStyle.h"
 
-//==============================================================================
+//struct MeterLookAndFeel : public juce::LookAndFeel_V4 {
+//    void drawLinearSliderThumb(juce::Graphics& g, int x, int y, int w, int h,
+//                               float /*sliderPos*/, float /*minSliderPos*/, float /*maxSliderPos*/,
+//                               const juce::Slider::SliderStyle style, juce::Slider& slider) override
+//    {
+//        // For a vertical slider, fill the entire region
+//        g.setColour(slider.findColour(juce::Slider::trackColourId));
+//        g.fillRect(x, y, w, h); // Thumb fills the slot
+//    }
+//    // Optional: ensure the track is drawn the same way
+//    void drawLinearSlider(juce::Graphics& g, int x, int y, int w, int h,
+//                          float sliderPos, float minSliderPos, float maxSliderPos,
+//                          const juce::Slider::SliderStyle style, juce::Slider& slider) override
+//    {
+//        // Draw only the background, not the filled part
+//        g.setColour(slider.findColour(juce::Slider::backgroundColourId));
+//        g.fillRect(x, y, w, h);
+//    }
+//};
+//
+//inline MeterLookAndFeel& getMeterLookAndFeelInstance() {
+//    static MeterLookAndFeel instance;
+//    return instance;
+//}
+
+//============================================================================== 
 class HypeClipperComponent
     : public juce::Component,
       private juce::Timer
