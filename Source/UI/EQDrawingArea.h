@@ -96,8 +96,8 @@ private juce::Timer
     void setSpectrumBuffer(
                            SpectrumBuffer& buffer) noexcept;
     
-    
-    private:
+    void setSampleRate(float sr);
+private:
     
     // ============================================================
     // Drawing
@@ -198,7 +198,8 @@ private juce::Timer
     static constexpr int numBands = 3;
     
     static constexpr float minFrequency = 20.0f;
-    static constexpr float maxFrequency = 20000.0f;
+//    static constexpr float maxFrequency = 16000.0f;
+    float maxFrequency = 16000.0f;
     
     static constexpr float minGain = -12.0f;
     static constexpr float maxGain = 12.0f;

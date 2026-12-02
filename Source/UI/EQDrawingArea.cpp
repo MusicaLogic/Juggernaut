@@ -82,6 +82,9 @@ void EQDrawingArea::drawFrame(juce::Graphics& g)
                            VisualStyle::Geometry::componentBorderThickness);
 }
 
+void EQDrawingArea::setSampleRate(float sr){
+    maxFrequency =  fmin( sr/2.0f - 1.0f , 18000);
+}
 
 //==============================================================================
 // EQ response curve

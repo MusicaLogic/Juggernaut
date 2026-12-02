@@ -19,6 +19,8 @@ ParaNormalComponent::ParaNormalComponent (JuggernautAudioProcessor& p, int compo
     // editor's size to whatever you need it to be.
     setSize (600, 400);
     
+    eqDrawingArea.setSampleRate(p.getSampleRate());
+    
     componentIndex = componentIdx;
     
     addAndMakeVisible(eqDrawingArea);
