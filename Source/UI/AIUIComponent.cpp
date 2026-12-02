@@ -1,11 +1,13 @@
 #include "AIUIComponent.h"
 
+namespace Juggernaut{
+
 AIUIComponent::AIUIComponent(ChangeCallback onChange)
-    : changeCallback(std::move(onChange))
+: changeCallback(std::move(onChange))
 {
     const std::array<const char*, 4> names
-        { "X", "Y", "Z", "W" };
-
+    { "X", "Y", "Z", "W" };
+    
     for (std::size_t i = 0; i < sliders.size(); ++i)
     {
         addAndMakeVisible(sliders[i]);
@@ -16,7 +18,7 @@ AIUIComponent::AIUIComponent(ChangeCallback onChange)
 }
 
 void AIUIComponent::attachToAPVTS(
-    juce::AudioProcessorValueTreeState& apvts)
+                                  juce::AudioProcessorValueTreeState& apvts)
 {
     const std::array<const char*, 4> parameterIDs
     {
@@ -25,14 +27,14 @@ void AIUIComponent::attachToAPVTS(
         "aiZ",
         "aiW"
     };
-
+    
     for (std::size_t i = 0; i < sliders.size(); ++i)
     {
         sliderAttachments[i] =
-            std::make_unique<SliderAttachment>(
-                apvts,
-                parameterIDs[i],
-                sliders[i]);
+        std::make_unique<SliderAttachment>(
+                                           apvts,
+                                           parameterIDs[i],
+                                           sliders[i]);
     }
 }
 
@@ -83,62 +85,64 @@ void AIUIComponent::resized()
     }
     area.removeFromLeft(columnGap);
     
-//    const int labelHeight = 24;
-//    const int gap = 8;
-//    const int columnWidth = juce::jmax(1, (area.getWidth() - gap * 3) / 4);
-//
-//    for (std::size_t i = 0; i < sliders.size(); ++i)
-//    {
-//        auto column = area.removeFromLeft(columnWidth);
-//        if (i != sliders.size() - 1)
-//            area.removeFromLeft(gap);
-
-//        labels[i].setBounds(column.removeFromTop(labelHeight));
-//        sliders[i].setBounds(column);
-//    }
+    //    const int labelHeight = 24;
+    //    const int gap = 8;
+    //    const int columnWidth = juce::jmax(1, (area.getWidth() - gap * 3) / 4);
+    //
+    //    for (std::size_t i = 0; i < sliders.size(); ++i)
+    //    {
+    //        auto column = area.removeFromLeft(columnWidth);
+    //        if (i != sliders.size() - 1)
+    //            area.removeFromLeft(gap);
+    
+    //        labels[i].setBounds(column.removeFromTop(labelHeight));
+    //        sliders[i].setBounds(column);
+    //    }
 }
 
 //==============================================================================
 void AIUIComponent::configureSlider(
-    juce::Slider& slider,
-    const juce::String& suffix)
+                                    juce::Slider& slider,
+                                    const juce::String& suffix)
 {
     slider.setSliderStyle(
-        juce::Slider::RotaryVerticalDrag);
-
+                          juce::Slider::RotaryVerticalDrag);
+    
     slider.setTextBoxStyle(
-        juce::Slider::TextBoxBelow,
-        false,
-        80,
-        20);
-
+                           juce::Slider::TextBoxBelow,
+                           false,
+                           80,
+                           20);
+    
     //==========================================================================
     // Red visual style
-
+    
     slider.setColour(
-        juce::Slider::textBoxTextColourId,
-        VisualStyle::Palette::orange.highlight);
-
+                     juce::Slider::textBoxTextColourId,
+                     VisualStyle::Palette::orange.highlight);
+    
     slider.setColour(
-        juce::Slider::textBoxOutlineColourId,
-        juce::Colours::transparentBlack);
-
+                     juce::Slider::textBoxOutlineColourId,
+                     juce::Colours::transparentBlack);
+    
     slider.setColour(
-        juce::Slider::rotarySliderFillColourId,
-        VisualStyle::Palette::orange.highlight);
-
+                     juce::Slider::rotarySliderFillColourId,
+                     VisualStyle::Palette::orange.highlight);
+    
     slider.setColour(
-        juce::Slider::rotarySliderOutlineColourId,
-        VisualStyle::Palette::orange.dim);
-
+                     juce::Slider::rotarySliderOutlineColourId,
+                     VisualStyle::Palette::orange.dim);
+    
     slider.setColour(
-        juce::Slider::thumbColourId,
-        juce::Colours::transparentBlack);
-
+                     juce::Slider::thumbColourId,
+                     juce::Colours::transparentBlack);
+    
     slider.setTextValueSuffix(
-        suffix.isEmpty()
-            ? juce::String()
-            : " " + suffix);
-
+                              suffix.isEmpty()
+                              ? juce::String()
+                              : " " + suffix);
+    
     slider.setNumDecimalPlacesToDisplay(2);
+}
+
 }

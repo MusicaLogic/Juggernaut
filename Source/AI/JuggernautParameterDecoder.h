@@ -7,13 +7,15 @@
 #include <cstddef>
 #include "JuggernautDecoderWeights.h"
 
+namespace Juggernaut{
+
 namespace juggernaut {
 class ParameterDecoder final {
 public:
     using Knobs = std::array<float, 4>; // normalized UI controls [0,1]
     using Latent = std::array<float, decoder_weights::kLatentDim>;
     using Parameters = std::array<float, decoder_weights::kOutputDim>; // model outputs [0,1]
-
+    
     // Initial mapping: each knob sweeps one latent axis over observed training quantiles.
     // This is not a guarantee that the axes correspond to meaningful independent controls.
     static Latent knobsToLatent(const Knobs& knobs) noexcept {
@@ -21,7 +23,7 @@ public:
         for (std::size_t i = 0; i < z.size(); ++i) {
             const float k = std::clamp(knobs[i], 0.0f, 1.0f);
             z[i] = decoder_weights::kLatentMin[i]
-                 + k * (decoder_weights::kLatentMax[i] - decoder_weights::kLatentMin[i]);
+            + k * (decoder_weights::kLatentMax[i] - decoder_weights::kLatentMin[i]);
         }
         return z;
     }
@@ -56,3 +58,5 @@ private:
     }
 };
 } // namespace juggernaut
+
+}

@@ -21,6 +21,8 @@
 #include <JuceHeader.h>
 #include <array>
 
+namespace Juggernaut{
+
 //==============================================================================
 // Filter role
 //==============================================================================
@@ -29,9 +31,9 @@ enum class EQBandType
 {
     lowPass,
     lowShelf,
-
+    
     bell,
-
+    
     highPass,
     highShelf
 };
@@ -57,10 +59,12 @@ struct EQBand
 {
     EQBandRole role = EQBandRole::middle;
     EQBandType type = EQBandType::bell;
-
+    
     float frequency = 1000.0f;
     float gain      = 0.0f;
     float q         = 0.707f;
-
+    
     bool enabled = true;
 };
+
+}

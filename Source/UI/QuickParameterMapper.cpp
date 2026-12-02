@@ -12,122 +12,124 @@
 
 #include <cmath>
 
+namespace Juggernaut{
+
 // ================================================================
 // Constants
 // ================================================================
 
 namespace
 {
-    constexpr float minimumGainDb = -12.0f;
-    constexpr float maximumGainDb = 6.0f;
+constexpr float minimumGainDb = -12.0f;
+constexpr float maximumGainDb = 6.0f;
 //    constexpr float shelfGainThreshold = -6.0f;
 
-    constexpr float minimumPreGainDb = 0.0f;
-    constexpr float maximumPreGainDb = 48.0f;
+constexpr float minimumPreGainDb = 0.0f;
+constexpr float maximumPreGainDb = 48.0f;
 
-    constexpr float minQ = 0.1f;
-    constexpr float maxQ = 2.0f;
+constexpr float minQ = 0.1f;
+constexpr float maxQ = 2.0f;
 
-    constexpr float minimumPostGainDb = -16.0f;
-    constexpr float maximumPostGainDb = 0.0f;
+constexpr float minimumPostGainDb = -16.0f;
+constexpr float maximumPostGainDb = 0.0f;
 
-    constexpr float minimumLowFrequency = 20.0f;
-    constexpr float maximumLowFrequency = 250.0f;
-    constexpr float lowInertiaFrequency = 150.0f;
+constexpr float minimumLowFrequency = 20.0f;
+constexpr float maximumLowFrequency = 250.0f;
+constexpr float lowInertiaFrequency = 150.0f;
 
-    constexpr float minimumMidFrequency = 250.0f;
-    constexpr float maximumMidFrequency = 3000.0f;
-    constexpr float midInertiaFrequency = 1000.0f;
+constexpr float minimumMidFrequency = 250.0f;
+constexpr float maximumMidFrequency = 3000.0f;
+constexpr float midInertiaFrequency = 1000.0f;
 
-    constexpr float minimumHighFrequency = 3000.0f;
-    constexpr float maximumHighFrequency = 20000.0f;
-    constexpr float highInertiaFrequency = 10000.0f;
+constexpr float minimumHighFrequency = 3000.0f;
+constexpr float maximumHighFrequency = 20000.0f;
+constexpr float highInertiaFrequency = 10000.0f;
 
-    // Relative locked post-gain relationship:
-    //
-    // Post = -16 * (Pre / 48)
-    //
-    // Therefore:
-    //
-    // Change in Post = -16 * (Change in Pre / 48)
+// Relative locked post-gain relationship:
+//
+// Post = -16 * (Pre / 48)
+//
+// Therefore:
+//
+// Change in Post = -16 * (Change in Pre / 48)
 
 //    constexpr float postGainRatio = -16.0f / 48.0f;
 
-    const QuickGestureMath::Response gainResponse
-    {
-        0.32f,
-        0.32f
-    };
+const QuickGestureMath::Response gainResponse
+{
+    0.32f,
+    0.32f
+};
 
-    const QuickGestureMath::Response frequencyResponse
-    {
-        0.16f,
-        0.16f
-    };
+const QuickGestureMath::Response frequencyResponse
+{
+    0.16f,
+    0.16f
+};
 
-    // How quickly the middle frequency approaches 1 kHz.
-    constexpr QuickGestureMath::Response midFrequencyResponse
-    {
-        0.65f, 0.65f
-    };
+// How quickly the middle frequency approaches 1 kHz.
+constexpr QuickGestureMath::Response midFrequencyResponse
+{
+    0.65f, 0.65f
+};
 
-    // How quickly the Q is reduced.
-    constexpr QuickGestureMath::Response midQResponse
-    {
-        0.90f, 0.90f
-    };
+// How quickly the Q is reduced.
+constexpr QuickGestureMath::Response midQResponse
+{
+    0.90f, 0.90f
+};
 
-    float getGestureFraction(
-        float amount,
-        QuickGestureMath::Response response)
-    {
-        return QuickGestureMath::apply(
-            0.0f,
-            std::abs(amount),
-            0.0f,
-            1.0f,
-            response);
-    }
+float getGestureFraction(
+                         float amount,
+                         QuickGestureMath::Response response)
+{
+    return QuickGestureMath::apply(
+                                   0.0f,
+                                   std::abs(amount),
+                                   0.0f,
+                                   1.0f,
+                                   response);
+}
 
-    float clamp01(float value)
-    {
-        return juce::jlimit(0.0f, 1.0f, value);
-    }
+float clamp01(float value)
+{
+    return juce::jlimit(0.0f, 1.0f, value);
+}
 
-    float interpolate(
-        float start,
-        float target,
-        float amount)
-    {
-        return start + (target - start) * clamp01(amount);
-    }
+float interpolate(
+                  float start,
+                  float target,
+                  float amount)
+{
+    return start + (target - start) * clamp01(amount);
+}
 
-    float normalizedValue(
-        float value,
-        float minimum,
-        float maximum)
-    {
-        if (std::abs(maximum - minimum) < 0.000001f)
-            return 0.5f;
+float normalizedValue(
+                      float value,
+                      float minimum,
+                      float maximum)
+{
+    if (std::abs(maximum - minimum) < 0.000001f)
+        return 0.5f;
+    
+    return clamp01(
+                   (value - minimum) / (maximum - minimum));
+}
 
-        return clamp01(
-            (value - minimum) / (maximum - minimum));
-    }
-
-    float mapRange(
-        float value,
-        float inMin,
-        float inMax,
-        float outMin,
-        float outMax)
-    {
-        if (inMax <= inMin)
-            return outMin;
-
-        return outMin +
-            (value - inMin) / (inMax - inMin)
-            * (outMax - outMin);
-    }
+float mapRange(
+               float value,
+               float inMin,
+               float inMax,
+               float outMin,
+               float outMax)
+{
+    if (inMax <= inMin)
+        return outMin;
+    
+    return outMin +
+    (value - inMin) / (inMax - inMin)
+    * (outMax - outMin);
+}
 }
 
 // ================================================================
@@ -135,8 +137,8 @@ namespace
 // ================================================================
 
 QuickParameterMapper::QuickParameterMapper(
-    juce::AudioProcessorValueTreeState& parameterState)
-    : apvts(parameterState)
+                                           juce::AudioProcessorValueTreeState& parameterState)
+: apvts(parameterState)
 {
 }
 
@@ -145,21 +147,21 @@ QuickParameterMapper::QuickParameterMapper(
 // ================================================================
 
 juce::String QuickParameterMapper::eqID(
-    std::size_t eqIndex,
-    const juce::String& suffix)
+                                        std::size_t eqIndex,
+                                        const juce::String& suffix)
 {
     return "eq"
-        + juce::String(static_cast<int>(eqIndex + 1))
-        + suffix;
+    + juce::String(static_cast<int>(eqIndex + 1))
+    + suffix;
 }
 
 juce::String QuickParameterMapper::clipID(
-    std::size_t clipIndex,
-    const juce::String& suffix)
+                                          std::size_t clipIndex,
+                                          const juce::String& suffix)
 {
     return "clip"
-        + juce::String(static_cast<int>(clipIndex + 1))
-        + suffix;
+    + juce::String(static_cast<int>(clipIndex + 1))
+    + suffix;
 }
 
 // ================================================================
@@ -167,14 +169,14 @@ juce::String QuickParameterMapper::clipID(
 // ================================================================
 
 std::size_t QuickParameterMapper::getControlIndex(
-    Control control)
+                                                  Control control)
 {
     return static_cast<std::size_t>(control);
 }
 
 float QuickParameterMapper::normalizedLimit(
-    Parameter& parameter,
-    float actualValue)
+                                            Parameter& parameter,
+                                            float actualValue)
 {
     return parameter.convertTo0to1(actualValue);
 }
@@ -186,52 +188,52 @@ float QuickParameterMapper::normalizedLimit(
 // outside the range used by its corresponding Quick control.
 
 float QuickParameterMapper::applyToward(
-    float startNormalized,
-    float gesture,
-    float minimumNormalized,
-    float maximumNormalized,
-    QuickGestureMath::Response response)
+                                        float startNormalized,
+                                        float gesture,
+                                        float minimumNormalized,
+                                        float maximumNormalized,
+                                        QuickGestureMath::Response response)
 {
     gesture = juce::jlimit(-1.0f, 1.0f, gesture);
-
+    
     if (std::abs(gesture) < 0.0001f)
         return startNormalized;
-
+    
     if (gesture > 0.0f)
     {
         // Already at or beyond the upper limit.
         if (startNormalized >= maximumNormalized)
             return startNormalized;
-
+        
         // Use the starting value as the temporary lower boundary.
         return QuickGestureMath::apply(
-            startNormalized,
-            gesture,
-            startNormalized,
-            maximumNormalized,
-            response);
+                                       startNormalized,
+                                       gesture,
+                                       startNormalized,
+                                       maximumNormalized,
+                                       response);
     }
-
+    
     // Already at or beyond the lower limit.
     if (startNormalized <= minimumNormalized)
         return startNormalized;
-
+    
     // Use the starting value as the temporary upper boundary.
     return QuickGestureMath::apply(
-        startNormalized,
-        gesture,
-        minimumNormalized,
-        startNormalized,
-        response);
+                                   startNormalized,
+                                   gesture,
+                                   minimumNormalized,
+                                   startNormalized,
+                                   response);
 }
 
 void QuickParameterMapper::setActualValue(
-    Parameter& parameter,
-    float actualValue)
+                                          Parameter& parameter,
+                                          float actualValue)
 {
     const float normalized =
-        parameter.convertTo0to1(actualValue);
-
+    parameter.convertTo0to1(actualValue);
+    
     // Avoid unnecessary host notifications.
     if (std::abs(parameter.getValue() - normalized) > 0.000001f)
     {
@@ -244,89 +246,89 @@ void QuickParameterMapper::setActualValue(
 // ================================================================
 
 void QuickParameterMapper::addSnapshot(
-    GestureState& state,
-    const juce::String& parameterID)
+                                       GestureState& state,
+                                       const juce::String& parameterID)
 {
     // Avoid duplicate snapshots.
     if (findSnapshot(state, parameterID) != nullptr)
         return;
-
+    
     auto* parameter =
-        dynamic_cast<Parameter*>(apvts.getParameter(parameterID));
-//    DBG("parameter: " << parameterID);
+    dynamic_cast<Parameter*>(apvts.getParameter(parameterID));
+    //    DBG("parameter: " << parameterID);
     auto* rawValue =
-        apvts.getRawParameterValue(parameterID);
-
+    apvts.getRawParameterValue(parameterID);
+    
     jassert(parameter != nullptr);
     jassert(rawValue != nullptr);
-
+    
     if (parameter == nullptr || rawValue == nullptr)
         return;
-
+    
     const float actualValue = rawValue->load();
-
+    
     ParameterSnapshot snapshot;
-
+    
     snapshot.id = parameterID;
     snapshot.parameter = parameter;
     snapshot.startValue = actualValue;
     snapshot.startNormalized =
-        parameter->convertTo0to1(actualValue);
-
+    parameter->convertTo0to1(actualValue);
+    
     state.parameters.push_back(snapshot);
 }
 
 void QuickParameterMapper::addEQSnapshots(
-    GestureState& state,
-    std::size_t eqIndex,
-    const juce::String& bandName,
-    bool isMid)
+                                          GestureState& state,
+                                          std::size_t eqIndex,
+                                          const juce::String& bandName,
+                                          bool isMid)
 {
     addSnapshot(
-        state,
-        eqID(eqIndex, bandName + "Frequency"));
-
-    addSnapshot(
-        state,
-        eqID(eqIndex, bandName + "Gain"));
+                state,
+                eqID(eqIndex, bandName + "Frequency"));
     
     addSnapshot(
-            state,
-            eqID(eqIndex, bandName + "Q"));
-
+                state,
+                eqID(eqIndex, bandName + "Gain"));
+    
+    addSnapshot(
+                state,
+                eqID(eqIndex, bandName + "Q"));
+    
     if (!isMid)
     {
         addSnapshot(
-            state,
-            eqID(eqIndex, bandName + "Type"));
+                    state,
+                    eqID(eqIndex, bandName + "Type"));
     }
 }
 
 QuickParameterMapper::ParameterSnapshot*
 QuickParameterMapper::findSnapshot(
-    GestureState& state,
-    const juce::String& parameterID)
+                                   GestureState& state,
+                                   const juce::String& parameterID)
 {
     for (auto& snapshot : state.parameters)
     {
         if (snapshot.id == parameterID)
             return &snapshot;
     }
-
+    
     return nullptr;
 }
 
 const QuickParameterMapper::ParameterSnapshot*
 QuickParameterMapper::findSnapshot(
-    const GestureState& state,
-    const juce::String& parameterID) const
+                                   const GestureState& state,
+                                   const juce::String& parameterID) const
 {
     for (const auto& snapshot : state.parameters)
     {
         if (snapshot.id == parameterID)
             return &snapshot;
     }
-
+    
     return nullptr;
 }
 
@@ -335,91 +337,91 @@ QuickParameterMapper::findSnapshot(
 // ================================================================
 
 void QuickParameterMapper::configureGesture(
-    Control control,
-    GestureState& state)
+                                            Control control,
+                                            GestureState& state)
 {
     switch (control)
     {
-        // --------------------------------------------------------
-        // PRE: EQ1 + EQ2
-        // --------------------------------------------------------
-
+            // --------------------------------------------------------
+            // PRE: EQ1 + EQ2
+            // --------------------------------------------------------
+            
         case Control::preLow:
             addEQSnapshots(state, 0, "Left", false);
             addEQSnapshots(state, 1, "Left", false);
             break;
-
+            
         case Control::preMid:
             addEQSnapshots(state, 0, "Middle", true);
             addEQSnapshots(state, 1, "Middle", true);
             break;
-
+            
         case Control::preHigh:
             addEQSnapshots(state, 0, "Right", false);
             addEQSnapshots(state, 1, "Right", false);
             break;
-
-        // --------------------------------------------------------
-        // DRIVE
-        // --------------------------------------------------------
-
+            
+            // --------------------------------------------------------
+            // DRIVE
+            // --------------------------------------------------------
+            
         case Control::driveGain:
         {
             for (std::size_t clip = 0; clip < 2; ++clip)
             {
                 const auto lockID = clipID(clip, "Lock");
-
+                
                 auto* rawLock =
-                    apvts.getRawParameterValue(lockID);
-
+                apvts.getRawParameterValue(lockID);
+                
                 jassert(rawLock != nullptr);
-
+                
                 state.clipLocked[clip] =
-                    rawLock != nullptr && rawLock->load() > 0.5f;
-
+                rawLock != nullptr && rawLock->load() > 0.5f;
+                
                 addSnapshot(
-                    state,
-                    clipID(clip, "Pre"));
-
+                            state,
+                            clipID(clip, "Pre"));
+                
                 // When locked, the processor calculates post gain.
                 // When unlocked, Quick modifies it relatively.
                 if (!state.clipLocked[clip])
                 {
                     addSnapshot(
-                        state,
-                        clipID(clip, "Post"));
+                                state,
+                                clipID(clip, "Post"));
                 }
             }
-
+            
             break;
         }
-
+            
         case Control::driveBias:
             addSnapshot(state, clipID(0, "Bias"));
             addSnapshot(state, clipID(1, "Bias"));
             break;
-
+            
         case Control::driveTube:
             addSnapshot(state, clipID(0, "Tube"));
             addSnapshot(state, clipID(1, "Tube"));
             break;
-
-        // --------------------------------------------------------
-        // POST: EQ3
-        // --------------------------------------------------------
-
+            
+            // --------------------------------------------------------
+            // POST: EQ3
+            // --------------------------------------------------------
+            
         case Control::postLow:
             addEQSnapshots(state, 2, "Left", false);
             break;
-
+            
         case Control::postMid:
             addEQSnapshots(state, 2, "Middle", true);
             break;
-
+            
         case Control::postHigh:
             addEQSnapshots(state, 2, "Right", false);
             break;
-
+            
         case Control::count:
             break;
     }
@@ -432,35 +434,35 @@ void QuickParameterMapper::configureGesture(
 void QuickParameterMapper::beginGesture(Control control)
 {
     auto& state = gestures[getControlIndex(control)];
-
+    
     // Safeguard against an unfinished previous gesture.
     if (state.active)
         endGesture(control);
-
+    
     state.parameters.clear();
-
+    
     configureGesture(control, state);
-
+    
     for (auto& snapshot : state.parameters)
     {
         if (snapshot.parameter != nullptr)
             snapshot.parameter->beginChangeGesture();
     }
-
+    
     state.active = true;
 }
 
 void QuickParameterMapper::updateGesture(
-    Control control,
-    float amount)
+                                         Control control,
+                                         float amount)
 {
     auto& state = gestures[getControlIndex(control)];
-
+    
     if (!state.active)
         return;
-
+    
     amount = juce::jlimit(-1.0f, 1.0f, amount);
-
+    
     switch (control)
     {
         case Control::preLow:
@@ -471,65 +473,65 @@ void QuickParameterMapper::updateGesture(
         case Control::postHigh:
             updateEQControl(control, state, amount);
             break;
-
+            
         case Control::driveGain:
             updateDriveGain(state, amount);
             break;
-
+            
         case Control::driveBias:
             updateDriveParameter(state, "Bias", amount);
             break;
-
+            
         case Control::driveTube:
             updateDriveParameter(state, "Tube", amount);
             break;
-
+            
         case Control::count:
             break;
     }
 }
 
 void QuickParameterMapper::updateGestureIncremental(
-    Control control,
-    float amount)
+                                                    Control control,
+                                                    float amount)
 {
     auto& state = gestures[getControlIndex(control)];
-
+    
     if (!state.active)
         return;
-
+    
     // Apply this small increment using the existing mapping.
     updateGesture(control, amount);
-
+    
     // Rebase the snapshots to the newly applied values.
     // The next update will therefore build on the current state.
     for (auto& snapshot : state.parameters)
     {
         if (snapshot.parameter == nullptr)
             continue;
-
+        
         snapshot.startNormalized =
-            snapshot.parameter->getValue();
-
+        snapshot.parameter->getValue();
+        
         snapshot.startValue =
-            snapshot.parameter->convertFrom0to1(
-                snapshot.startNormalized);
+        snapshot.parameter->convertFrom0to1(
+                                            snapshot.startNormalized);
     }
 }
 
 void QuickParameterMapper::endGesture(Control control)
 {
     auto& state = gestures[getControlIndex(control)];
-
+    
     if (!state.active)
         return;
-
+    
     for (auto& snapshot : state.parameters)
     {
         if (snapshot.parameter != nullptr)
             snapshot.parameter->endChangeGesture();
     }
-
+    
     state.parameters.clear();
     state.active = false;
 }
@@ -539,268 +541,268 @@ void QuickParameterMapper::endGesture(Control control)
 // ================================================================
 
 void QuickParameterMapper::updateEQControl(
-    Control control,
-    GestureState& state,
-    float amount)
+                                           Control control,
+                                           GestureState& state,
+                                           float amount)
 {
     struct BandConfig
     {
         juce::String name;
         std::array<std::size_t, 2> eqIndices;
         std::size_t count;
-
+        
         float minimumFrequency;
         float maximumFrequency;
-
+        
         bool isMid;
         bool isHigh;
     };
-
+    
     BandConfig config;
-
+    
     switch (control)
     {
         case Control::preLow:
             config = { "Left", { 0, 1 }, 2,
                 20.0f, 250.0f, false, false };
             break;
-
+            
         case Control::preMid:
             config = { "Middle", { 0, 1 }, 2,
                 250.0f, 3000.0f, true, false };
             break;
-
+            
         case Control::preHigh:
             config = { "Right", { 0, 1 }, 2,
                 3000.0f, 20000.0f, false, true };
             break;
-
+            
         case Control::postLow:
             config = { "Left", { 2, 2 }, 1,
                 20.0f, 250.0f, false, false };
             break;
-
+            
         case Control::postMid:
             config = { "Middle", { 2, 2 }, 1,
                 250.0f, 3000.0f, true, false };
             break;
-
+            
         case Control::postHigh:
             config = { "Right", { 2, 2 }, 1,
                 3000.0f, 20000.0f, false, true };
             break;
-
+            
         default:
             return;
     }
-
+    
     const float fraction = getGestureFraction(
-        amount,
-        gainResponse);
-
+                                              amount,
+                                              gainResponse);
+    
     if (fraction < 0.00001f)
         return;
-
+    
     for (std::size_t i = 0; i < config.count; ++i)
     {
         const auto eqIndex = config.eqIndices[i];
-
+        
         auto* frequency = findSnapshot(
-            state,
-            eqID(eqIndex, config.name + "Frequency"));
-
+                                       state,
+                                       eqID(eqIndex, config.name + "Frequency"));
+        
         auto* gain = findSnapshot(
-            state,
-            eqID(eqIndex, config.name + "Gain"));
-
+                                  state,
+                                  eqID(eqIndex, config.name + "Gain"));
+        
         auto* q = findSnapshot(
-            state,
-            eqID(eqIndex, config.name + "Q"));
-
+                               state,
+                               eqID(eqIndex, config.name + "Q"));
+        
         if (!frequency || !gain || !q)
             continue;
-
+        
         // ======================================================
         // MID BAND
         // ======================================================
-
+        
         if (config.isMid)
         {
             const float targetFrequency =
-                midInertiaFrequency;
-
+            midInertiaFrequency;
+            
             const float startFrequency =
-                frequency->startValue;
-
+            frequency->startValue;
+            
             const float newFrequency =
-                std::exp(
-                    std::log(startFrequency)
-                    + fraction *
-                    (std::log(targetFrequency)
-                     - std::log(startFrequency)));
-
+            std::exp(
+                     std::log(startFrequency)
+                     + fraction *
+                     (std::log(targetFrequency)
+                      - std::log(startFrequency)));
+            
             setActualValue(
-                *frequency->parameter,
-                newFrequency);
-
+                           *frequency->parameter,
+                           newFrequency);
+            
             const auto qRange =
-                q->parameter->getNormalisableRange();
-
+            q->parameter->getNormalisableRange();
+            
             const float newQ =
-                interpolate(
-                    q->startValue,
-                    qRange.start,
-                    fraction);
-
+            interpolate(
+                        q->startValue,
+                        qRange.start,
+                        fraction);
+            
             setActualValue(
-                *q->parameter,
-                newQ);
+                           *q->parameter,
+                           newQ);
         }
         
         // ======================================================
         // LOW / HIGH BANDS
         // ======================================================
-
+        
         else
         {
             auto* type = findSnapshot(
-                state,
-                eqID(eqIndex, config.name + "Type"));
-
+                                      state,
+                                      eqID(eqIndex, config.name + "Type"));
+            
             // Choice 0 = Shelf
             // Choice 1 = Pass
             const bool isPass =
-                type != nullptr && type->startValue > 0.5f;
-
+            type != nullptr && type->startValue > 0.5f;
+            
             const auto qRange =
-                q->parameter->getNormalisableRange();
-
+            q->parameter->getNormalisableRange();
+            
             if (!isPass)
             {
                 // --------------------------------------------------
                 // SHELF: converge towards a musically useful point
                 // --------------------------------------------------
-
+                
                 const float targetFrequency =
-                    config.isHigh
-                        ? highInertiaFrequency
-                        : lowInertiaFrequency;
-
+                config.isHigh
+                ? highInertiaFrequency
+                : lowInertiaFrequency;
+                
                 // Use logarithmic interpolation for frequency.
                 const float startFrequency =
-                    frequency->startValue;
-
+                frequency->startValue;
+                
                 const float newFrequency =
-                    std::exp(
-                        std::log(startFrequency)
-                        + fraction *
-                        (std::log(targetFrequency)
-                         - std::log(startFrequency)));
-
+                std::exp(
+                         std::log(startFrequency)
+                         + fraction *
+                         (std::log(targetFrequency)
+                          - std::log(startFrequency)));
+                
                 setActualValue(
-                    *frequency->parameter,
-                    newFrequency);
-
+                               *frequency->parameter,
+                               newFrequency);
+                
                 // Broad shelf: converge towards minimum Q.
                 const float newQ =
-                    interpolate(
-                        q->startValue,
-                        qRange.start,
-                        fraction);
-
+                interpolate(
+                            q->startValue,
+                            qRange.start,
+                            fraction);
+                
                 setActualValue(
-                    *q->parameter,
-                    newQ);
+                               *q->parameter,
+                               newQ);
             }
             else
             {
                 // --------------------------------------------------
                 // PASS: preserve the existing boundary behaviour
                 // --------------------------------------------------
-
+                
                 const float targetFrequency =
-                    config.isHigh
-                        ? (amount > 0.0f
-                            ? config.maximumFrequency
-                            : config.minimumFrequency)
-                        : (amount > 0.0f
-                            ? config.minimumFrequency
-                            : config.maximumFrequency);
-
+                config.isHigh
+                ? (amount > 0.0f
+                   ? config.maximumFrequency
+                   : config.minimumFrequency)
+                : (amount > 0.0f
+                   ? config.minimumFrequency
+                   : config.maximumFrequency);
+                
                 const float targetQ =
-                    amount > 0.0f
-                        ? qRange.start
-                        : qRange.end;
-
+                amount > 0.0f
+                ? qRange.start
+                : qRange.end;
+                
                 setActualValue(
-                    *frequency->parameter,
-                    interpolate(
-                        frequency->startValue,
-                        targetFrequency,
-                        fraction));
-
+                               *frequency->parameter,
+                               interpolate(
+                                           frequency->startValue,
+                                           targetFrequency,
+                                           fraction));
+                
                 setActualValue(
-                    *q->parameter,
-                    interpolate(
-                        q->startValue,
-                        targetQ,
-                        fraction));
+                               *q->parameter,
+                               interpolate(
+                                           q->startValue,
+                                           targetQ,
+                                           fraction));
             }
         }
-
-//        // ======================================================
-//        // LOW / HIGH BANDS
-//        // ======================================================
-//
-//        else
-//        {
-//            const float targetFrequency =
-//                config.isHigh
-//                    ? (amount > 0.0f
-//                        ? config.maximumFrequency
-//                        : config.minimumFrequency)
-//                    : (amount > 0.0f
-//                        ? config.minimumFrequency
-//                        : config.maximumFrequency);
-//
-//            const auto qRange =
-//                q->parameter->getNormalisableRange();
-//
-//            const float targetQ =
-//                amount > 0.0f
-//                    ? qRange.start
-//                    : qRange.end;
-//
-//            setActualValue(
-//                *frequency->parameter,
-//                interpolate(
-//                    frequency->startValue,
-//                    targetFrequency,
-//                    fraction));
-//
-//            setActualValue(
-//                *q->parameter,
-//                interpolate(
-//                    q->startValue,
-//                    targetQ,
-//                    fraction));
-//        }
-
+        
+        //        // ======================================================
+        //        // LOW / HIGH BANDS
+        //        // ======================================================
+        //
+        //        else
+        //        {
+        //            const float targetFrequency =
+        //                config.isHigh
+        //                    ? (amount > 0.0f
+        //                        ? config.maximumFrequency
+        //                        : config.minimumFrequency)
+        //                    : (amount > 0.0f
+        //                        ? config.minimumFrequency
+        //                        : config.maximumFrequency);
+        //
+        //            const auto qRange =
+        //                q->parameter->getNormalisableRange();
+        //
+        //            const float targetQ =
+        //                amount > 0.0f
+        //                    ? qRange.start
+        //                    : qRange.end;
+        //
+        //            setActualValue(
+        //                *frequency->parameter,
+        //                interpolate(
+        //                    frequency->startValue,
+        //                    targetFrequency,
+        //                    fraction));
+        //
+        //            setActualValue(
+        //                *q->parameter,
+        //                interpolate(
+        //                    q->startValue,
+        //                    targetQ,
+        //                    fraction));
+        //        }
+        
         // ======================================================
         // GAIN (all bands)
         // ======================================================
-
+        
         const float targetGain =
-            amount > 0.0f
-                ? maximumGainDb
-                : minimumGainDb;
-
+        amount > 0.0f
+        ? maximumGainDb
+        : minimumGainDb;
+        
         setActualValue(
-            *gain->parameter,
-            interpolate(
-                gain->startValue,
-                targetGain,
-                fraction));
+                       *gain->parameter,
+                       interpolate(
+                                   gain->startValue,
+                                   targetGain,
+                                   fraction));
     }
 }
 
@@ -948,7 +950,7 @@ void QuickParameterMapper::updateEQControl(
 //            frequencyIncreasesWhenMovingUp
 //            ? amount
 //            : -amount;
-//            
+//
 //            const float newFrequencyNormal =
 //            applyToward(
 //                        frequencySnapshot->startNormalized,
@@ -956,22 +958,22 @@ void QuickParameterMapper::updateEQControl(
 //                        minimumFrequencyNormal,
 //                        maximumFrequencyNormal,
 //                        frequencyResponse);
-//            
+//
 //            const float newFrequency =
 //            frequencyParameter.convertFrom0to1(
 //                                               newFrequencyNormal);
-//            
+//
 //            setActualValue(
 //                           frequencyParameter,
 //                           newFrequency);
 //        }
-//        
+//
 //        if (isMid)
 //        {
 //            auto* qSnapshot = findSnapshot(
 //                state,
 //                eqID(eqIndex, "MiddleQ"));
-//            
+//
 //            if (qSnapshot != nullptr)
 //            {
 //                const float fraction =
@@ -989,7 +991,7 @@ void QuickParameterMapper::updateEQControl(
 //                        std::log(startQ) +
 //                        (std::log(minimumQ) - std::log(startQ))
 //                            * fraction);
-//                
+//
 //                setActualValue(
 //                    *qSnapshot->parameter,
 //                    newQ);
@@ -1068,96 +1070,96 @@ void QuickParameterMapper::updateEQControl(
 // ================================================================
 
 void QuickParameterMapper::updateDriveGain(
-    GestureState& state,
-    float amount)
+                                           GestureState& state,
+                                           float amount)
 {
     for (std::size_t clip = 0; clip < 2; ++clip)
     {
         const auto preID =
-            clipID(clip, "Pre");
-
+        clipID(clip, "Pre");
+        
         auto* preSnapshot =
-            findSnapshot(state, preID);
-
+        findSnapshot(state, preID);
+        
         if (preSnapshot == nullptr)
             continue;
-
+        
         auto& preParameter =
-            *preSnapshot->parameter;
-
+        *preSnapshot->parameter;
+        
         // --------------------------------------------------------
         // Pre-gain
         // --------------------------------------------------------
-
+        
         const float minimumPreNormal =
-            normalizedLimit(
-                preParameter,
-                minimumPreGainDb);
-
+        normalizedLimit(
+                        preParameter,
+                        minimumPreGainDb);
+        
         const float maximumPreNormal =
-            normalizedLimit(
-                preParameter,
-                maximumPreGainDb);
-
+        normalizedLimit(
+                        preParameter,
+                        maximumPreGainDb);
+        
         const float newPreNormal =
-            QuickGestureMath::apply(
-                preSnapshot->startNormalized,
-                amount,
-                minimumPreNormal,
-                maximumPreNormal,
-                gainResponse);
-
+        QuickGestureMath::apply(
+                                preSnapshot->startNormalized,
+                                amount,
+                                minimumPreNormal,
+                                maximumPreNormal,
+                                gainResponse);
+        
         const float newPreDb =
-            preParameter.convertFrom0to1(newPreNormal);
-
+        preParameter.convertFrom0to1(newPreNormal);
+        
         setActualValue(
-            preParameter,
-            newPreDb);
-
+                       preParameter,
+                       newPreDb);
+        
         // --------------------------------------------------------
         // Post-gain, only when unlocked
         // --------------------------------------------------------
-
+        
         if (state.clipLocked[clip])
             continue;
-
+        
         auto* postSnapshot =
-            findSnapshot(
-                state,
-                clipID(clip, "Post"));
-
+        findSnapshot(
+                     state,
+                     clipID(clip, "Post"));
+        
         if (postSnapshot == nullptr)
             continue;
-
+        
         auto& postParameter =
-            *postSnapshot->parameter;
-
+        *postSnapshot->parameter;
+        
         // The formula is applied to the CHANGE in pre-gain,
         // not to the absolute pre-gain value.
         //
         // This preserves the user's existing post-gain offset.
-
+        
         const float preGainChange =
-            newPreDb - preSnapshot->startValue;
-
-//        const float postGainChange =
-//            postGainRatio * preGainChange;
-
-//        const float newPostDb =
-//            juce::jlimit(
-//                minimumPostGainDb,
-//                maximumPostGainDb,
-//                postSnapshot->startValue + postGainChange);
+        newPreDb - preSnapshot->startValue;
+        
+        //        const float postGainChange =
+        //            postGainRatio * preGainChange;
+        
+        //        const float newPostDb =
+        //            juce::jlimit(
+        //                minimumPostGainDb,
+        //                maximumPostGainDb,
+        //                postSnapshot->startValue + postGainChange);
         
         const float newPostDb =
-                juce::jlimit(
-                    minimumPostGainDb,
-                    maximumPostGainDb,
-                    expf(3.1789535 - 0.05*newPreDb) - 24);
-
+        juce::jlimit(
+                     minimumPostGainDb,
+                     maximumPostGainDb,
+                     expf(3.1789535 - 0.05*newPreDb) - 24);
+        
         setActualValue(
-            postParameter,
-            newPostDb);
+                       postParameter,
+                       newPostDb);
     }
 }
 
@@ -1166,164 +1168,164 @@ void QuickParameterMapper::updateDriveGain(
 // ================================================================
 
 void QuickParameterMapper::updateDriveParameter(
-    GestureState& state,
-    const juce::String& suffix,
-    float amount)
+                                                GestureState& state,
+                                                const juce::String& suffix,
+                                                float amount)
 {
     for (std::size_t clip = 0; clip < 2; ++clip)
     {
         const auto parameterID =
-            clipID(clip, suffix);
-
+        clipID(clip, suffix);
+        
         auto* snapshot =
-            findSnapshot(state, parameterID);
-
+        findSnapshot(state, parameterID);
+        
         if (snapshot == nullptr)
             continue;
-
+        
         auto& parameter = *snapshot->parameter;
-
+        
         const float newNormalized =
-            QuickGestureMath::apply(
-                snapshot->startNormalized,
-                amount,
-                0.0f,
-                1.0f,
-                gainResponse);
-
+        QuickGestureMath::apply(
+                                snapshot->startNormalized,
+                                amount,
+                                0.0f,
+                                1.0f,
+                                gainResponse);
+        
         const float newValue =
-            parameter.convertFrom0to1(newNormalized);
-
+        parameter.convertFrom0to1(newNormalized);
+        
         setActualValue(parameter, newValue);
     }
 }
 
 float QuickParameterMapper::getValue(
-    const juce::String& parameterID) const
+                                     const juce::String& parameterID) const
 {
     auto* value =
-        apvts.getRawParameterValue(parameterID);
-
+    apvts.getRawParameterValue(parameterID);
+    
     jassert(value != nullptr);
-
+    
     return value != nullptr
-        ? value->load()
-        : 0.0f;
+    ? value->load()
+    : 0.0f;
 }
 
 
 float QuickParameterMapper::getEdgeEQValue(
-    std::size_t eqIndex,
-    bool isHigh) const
+                                           std::size_t eqIndex,
+                                           bool isHigh) const
 {
     const juce::String band =
-        isHigh ? "Right" : "Left";
-
+    isHigh ? "Right" : "Left";
+    
     const float frequency =
-        getValue(eqID(eqIndex, band + "Frequency"));
-
+    getValue(eqID(eqIndex, band + "Frequency"));
+    
     const float gain =
-        getValue(eqID(eqIndex, band + "Gain"));
-
+    getValue(eqID(eqIndex, band + "Gain"));
+    
     const float q =
-        getValue(eqID(eqIndex, band + "Q"));
-
+    getValue(eqID(eqIndex, band + "Q"));
+    
     const bool isPass =
-        isFilterPass(eqIndex, isHigh);
-
+    isFilterPass(eqIndex, isHigh);
+    
     // ======================================================
     // PASS FILTER
     // ======================================================
-
+    
     if (isPass)
     {
         // Frequency: preserve the original directional mapping.
         const float frequencyValue =
-            isHigh
-                ? normalizedValue(
-                    frequency,
-                    minimumHighFrequency,
-                    maximumHighFrequency)
-                : normalizedValue(
-                    frequency,
-                    maximumLowFrequency,
-                    minimumLowFrequency);
-
+        isHigh
+        ? normalizedValue(
+                          frequency,
+                          minimumHighFrequency,
+                          maximumHighFrequency)
+        : normalizedValue(
+                          frequency,
+                          maximumLowFrequency,
+                          minimumLowFrequency);
+        
         // Q: maximum Q = 0, minimum Q = 1.
         const float qValue =
-            normalizedValue(
-                q,
-                maxQ,
-                minQ);
-
+        normalizedValue(
+                        q,
+                        maxQ,
+                        minQ);
+        
         // Gain: minimum gain = 0, maximum gain = 1.
         const float gainValue =
-            normalizedValue(
-                gain,
-                minimumGainDb,
-                maximumGainDb);
-
+        normalizedValue(
+                        gain,
+                        minimumGainDb,
+                        maximumGainDb);
+        
         return (
-            frequencyValue +
-            qValue +
-            gainValue) / 3.0f;
+                frequencyValue +
+                qValue +
+                gainValue) / 3.0f;
     }
-
+    
     // ======================================================
     // SHELF FILTER
     // ======================================================
-
+    
     const float inertiaFrequency =
-        isHigh
-            ? highInertiaFrequency
-            : lowInertiaFrequency;
-
+    isHigh
+    ? highInertiaFrequency
+    : lowInertiaFrequency;
+    
     const float minimumFrequency =
-        isHigh
-            ? minimumHighFrequency
-            : minimumLowFrequency;
-
+    isHigh
+    ? minimumHighFrequency
+    : minimumLowFrequency;
+    
     const float maximumFrequency =
-        isHigh
-            ? maximumHighFrequency
-            : maximumLowFrequency;
-
+    isHigh
+    ? maximumHighFrequency
+    : maximumLowFrequency;
+    
     // Frequency distance from the inertia point.
     const float frequencyEdge =
-        frequency < inertiaFrequency
-            ? minimumFrequency
-            : maximumFrequency;
-
+    frequency < inertiaFrequency
+    ? minimumFrequency
+    : maximumFrequency;
+    
     const float frequencyDistance =
-        normalizedValue(
-            std::abs(frequency - inertiaFrequency),
-            0.0f,
-            std::abs(inertiaFrequency - frequencyEdge));
-
+    normalizedValue(
+                    std::abs(frequency - inertiaFrequency),
+                    0.0f,
+                    std::abs(inertiaFrequency - frequencyEdge));
+    
     // Q distance from minimum Q.
     const float qDistance =
-        normalizedValue(
-            q,
-            minQ,
-            maxQ);
-
+    normalizedValue(
+                    q,
+                    minQ,
+                    maxQ);
+    
     // Signed gain: -1 = minimum, +1 = maximum.
     const float gainValue =
-        mapRange(
-            gain,
-            minimumGainDb,
-            maximumGainDb,
-            -1.0f,
-            1.0f);
-
+    mapRange(
+             gain,
+             minimumGainDb,
+             maximumGainDb,
+             -1.0f,
+             1.0f);
+    
     constexpr float freqQContribution = 0.3f;
-
+    
     const float weighting =
-        1.0f - freqQContribution *
-        (frequencyDistance + qDistance);
-
+    1.0f - freqQContribution *
+    (frequencyDistance + qDistance);
+    
     return clamp01(
-        0.5f + 0.5f * weighting * gainValue);
+                   0.5f + 0.5f * weighting * gainValue);
 }
 
 
@@ -1379,163 +1381,165 @@ float QuickParameterMapper::getEdgeEQValue(
 //}
 
 float QuickParameterMapper::getMidEQValue(
-    std::size_t eqIndex) const
+                                          std::size_t eqIndex) const
 {
     const float frequency =
-        getValue(eqID(eqIndex, "MiddleFrequency"));
-
+    getValue(eqID(eqIndex, "MiddleFrequency"));
+    
     const float gain =
-        getValue(eqID(eqIndex, "MiddleGain"));
-
+    getValue(eqID(eqIndex, "MiddleGain"));
+    
     const float q =
-        getValue(eqID(eqIndex, "MiddleQ"));
-
+    getValue(eqID(eqIndex, "MiddleQ"));
+    
     const float edgeFrequency =
-        frequency < midInertiaFrequency
-            ? minimumMidFrequency
-            : maximumMidFrequency;
-
+    frequency < midInertiaFrequency
+    ? minimumMidFrequency
+    : maximumMidFrequency;
+    
     const float frequencyDistance =
-        normalizedValue(
-            std::abs(frequency - midInertiaFrequency),
-            0.0f,
-            std::abs(midInertiaFrequency - edgeFrequency));
-
+    normalizedValue(
+                    std::abs(frequency - midInertiaFrequency),
+                    0.0f,
+                    std::abs(midInertiaFrequency - edgeFrequency));
+    
     const float qDistance =
-        normalizedValue(
-            q,
-            minQ,
-            maxQ);
-
+    normalizedValue(
+                    q,
+                    minQ,
+                    maxQ);
+    
     const float gainValue =
-        mapRange(
-            gain,
-            minimumGainDb,
-            maximumGainDb,
-            -1.0f,
-            1.0f);
-
+    mapRange(
+             gain,
+             minimumGainDb,
+             maximumGainDb,
+             -1.0f,
+             1.0f);
+    
     constexpr float freqQContribution = 0.3f;
-
+    
     const float weighting =
-        1.0f - freqQContribution *
-        (frequencyDistance + qDistance);
-
+    1.0f - freqQContribution *
+    (frequencyDistance + qDistance);
+    
     return clamp01(
-        0.5f + 0.5f * weighting * gainValue);
+                   0.5f + 0.5f * weighting * gainValue);
 }
 
 float QuickParameterMapper::getVisualizationValue(
-    Control control) const
+                                                  Control control) const
 {
     switch (control)
     {
-        // ======================================================
-        // PRE EQ
-        // ======================================================
-
+            // ======================================================
+            // PRE EQ
+            // ======================================================
+            
         case Control::preLow:
             return (
-                getEdgeEQValue(0, false) +
-                getEdgeEQValue(1, false)) / 2.0f;
-
+                    getEdgeEQValue(0, false) +
+                    getEdgeEQValue(1, false)) / 2.0f;
+            
         case Control::preMid:
             return (
-                getMidEQValue(0) +
-                getMidEQValue(1)) / 2.0f;
-
+                    getMidEQValue(0) +
+                    getMidEQValue(1)) / 2.0f;
+            
         case Control::preHigh:
             return (
-                getEdgeEQValue(0, true) +
-                getEdgeEQValue(1, true)) / 2.0f;
-
-        // ======================================================
-        // DRIVE
-        // ======================================================
-
+                    getEdgeEQValue(0, true) +
+                    getEdgeEQValue(1, true)) / 2.0f;
+            
+            // ======================================================
+            // DRIVE
+            // ======================================================
+            
         case Control::driveGain:
         {
             const float d1 =
-                getValue(clipID(0, "Pre"));
-
+            getValue(clipID(0, "Pre"));
+            
             const float d2 =
-                getValue(clipID(1, "Pre"));
-
+            getValue(clipID(1, "Pre"));
+            
             return (
-                normalizedValue(
-                    d1, minimumPreGainDb, maximumPreGainDb)
-                +
-                normalizedValue(
-                    d2, minimumPreGainDb, maximumPreGainDb)
-            ) / 2.0f;
+                    normalizedValue(
+                                    d1, minimumPreGainDb, maximumPreGainDb)
+                    +
+                    normalizedValue(
+                                    d2, minimumPreGainDb, maximumPreGainDb)
+                    ) / 2.0f;
         }
-
+            
         case Control::driveBias:
             return (
-                getValue(clipID(0, "Bias")) +
-                getValue(clipID(1, "Bias"))
-            ) / 2.0f;
-
+                    getValue(clipID(0, "Bias")) +
+                    getValue(clipID(1, "Bias"))
+                    ) / 2.0f;
+            
         case Control::driveTube:
             return (
-                getValue(clipID(0, "Tube")) +
-                getValue(clipID(1, "Tube"))
-            ) / 2.0f;
-
-        // ======================================================
-        // POST EQ
-        // ======================================================
-
+                    getValue(clipID(0, "Tube")) +
+                    getValue(clipID(1, "Tube"))
+                    ) / 2.0f;
+            
+            // ======================================================
+            // POST EQ
+            // ======================================================
+            
         case Control::postLow:
             return getEdgeEQValue(2, false);
-
+            
         case Control::postMid:
             return getMidEQValue(2);
-
+            
         case Control::postHigh:
             return getEdgeEQValue(2, true);
-
+            
         case Control::count:
             break;
     }
-
+    
     return 0.5f;
 }
 
 bool QuickParameterMapper::isFilterPass(
-    std::size_t eqIndex,
-    bool isHigh) const
+                                        std::size_t eqIndex,
+                                        bool isHigh) const
 {
     const juce::String band =
-        isHigh ? "Right" : "Left";
-
+    isHigh ? "Right" : "Left";
+    
     return getValue(
-        eqID(eqIndex, band + "Type")) > 0.5f;
+                    eqID(eqIndex, band + "Type")) > 0.5f;
 }
 
 void QuickParameterMapper::setFilterPass(
-    std::size_t eqIndex,
-    bool isHigh,
-    bool shouldPass)
+                                         std::size_t eqIndex,
+                                         bool isHigh,
+                                         bool shouldPass)
 {
     const juce::String band =
-        isHigh ? "Right" : "Left";
-
+    isHigh ? "Right" : "Left";
+    
     const auto id =
-        eqID(eqIndex, band + "Type");
-
+    eqID(eqIndex, band + "Type");
+    
     auto* parameter =
-        dynamic_cast<Parameter*>(
-            apvts.getParameter(id));
-
+    dynamic_cast<Parameter*>(
+                             apvts.getParameter(id));
+    
     if (parameter == nullptr)
         return;
-
+    
     parameter->beginChangeGesture();
-
+    
     setActualValue(
-        *parameter,
-        shouldPass ? 1.0f : 0.0f);
-
+                   *parameter,
+                   shouldPass ? 1.0f : 0.0f);
+    
     parameter->endChangeGesture();
+}
+
 }

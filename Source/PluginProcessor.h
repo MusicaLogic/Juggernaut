@@ -18,47 +18,49 @@
 #include <array>
 #include <atomic>
 
+namespace Juggernaut{
+
 //==============================================================================
 /**
-*/
+ */
 class JuggernautAudioProcessor  : public juce::AudioProcessor,
-                                    public juce::ChangeBroadcaster,
-                                    private juce::AudioProcessorValueTreeState::Listener
+public juce::ChangeBroadcaster,
+private juce::AudioProcessorValueTreeState::Listener
 {
-public:
+    public:
     //==============================================================================
     JuggernautAudioProcessor();
     ~JuggernautAudioProcessor() override;
-
+    
     //==============================================================================
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
-
-   #ifndef JucePlugin_PreferredChannelConfigurations
+    
+#ifndef JucePlugin_PreferredChannelConfigurations
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
-   #endif
-
+#endif
+    
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
-
+    
     //==============================================================================
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override;
-
+    
     //==============================================================================
     const juce::String getName() const override;
-
+    
     bool acceptsMidi() const override;
     bool producesMidi() const override;
     bool isMidiEffect() const override;
     double getTailLengthSeconds() const override;
-
+    
     //==============================================================================
     int getNumPrograms() override;
     int getCurrentProgram() override;
     void setCurrentProgram (int index) override;
     const juce::String getProgramName (int index) override;
     void changeProgramName (int index, const juce::String& newName) override;
-
+    
     //==============================================================================
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
@@ -77,25 +79,25 @@ public:
     // provide a convenient snapshot for the existing editor/UI code and write
     // changes back into APVTS.
     //==============================================================================
-//    EQState getEQState() const;
-//    void setEQState(const EQState& state);
+    //    EQState getEQState() const;
+    //    void setEQState(const EQState& state);
     EQState getEQState(std::size_t eqIndex) const;
     void setEQState(std::size_t eqIndex, const EQState& state);
     
     //==============================================================================
     SpectrumDataBuffer<
-        SpectrumAnalyzer::numSpectrumBands>&
+    SpectrumAnalyzer::numSpectrumBands>&
     getSpectrumData(std::size_t eqIndex = 0) noexcept
     {
         jassert(eqIndex < NumEQs);
         return spectrumData[eqIndex];
     }
-//    SpectrumDataBuffer<
-//        SpectrumAnalyzer::numSpectrumBands>&
-//    getSpectrumData() noexcept
-//    {
-//        return spectrumData;
-//    }
+    //    SpectrumDataBuffer<
+    //        SpectrumAnalyzer::numSpectrumBands>&
+    //    getSpectrumData() noexcept
+    //    {
+    //        return spectrumData;
+    //    }
     
     //==============================================================================
     
@@ -104,21 +106,21 @@ public:
     {
         return inputLevelDb.load();
     }
-
+    
     float getOutputLevelDb() const
     {
         return outputLevelDb.load();
     }
-
-private:
+    
+    private:
     //==============================================================================
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     void parameterChanged(const juce::String& parameterID, float newValue) override;
     
     void updateDSPFromParameters();
     
-//    EQState makeEQStateFromParameters() const;
-//    void enforceFrequencyOrdering();
+    //    EQState makeEQStateFromParameters() const;
+    //    void enforceFrequencyOrdering();
     EQState makeEQStateFromParameters(std::size_t eqIndex) const;
     void enforceFrequencyOrdering(std::size_t eqIndex);
     
@@ -138,18 +140,18 @@ private:
     
     std::array<SpectrumAnalyzer, NumEQs> inputSpectrumAnalyzers;
     std::array<SpectrumAnalyzer, NumEQs> outputSpectrumAnalyzers;
-
-    std::array<
-        SpectrumDataBuffer<SpectrumAnalyzer::numSpectrumBands>,
-        NumEQs>
-        spectrumData;
     
-//    SpectrumAnalyzer inputSpectrumAnalyzer;
-//    SpectrumAnalyzer outputSpectrumAnalyzer;
-//    
-//    SpectrumDataBuffer<
-//        SpectrumAnalyzer::numSpectrumBands>
-//        spectrumData;
+    std::array<
+    SpectrumDataBuffer<SpectrumAnalyzer::numSpectrumBands>,
+    NumEQs>
+    spectrumData;
+    
+    //    SpectrumAnalyzer inputSpectrumAnalyzer;
+    //    SpectrumAnalyzer outputSpectrumAnalyzer;
+    //
+    //    SpectrumDataBuffer<
+    //        SpectrumAnalyzer::numSpectrumBands>
+    //        spectrumData;
     
     HypeClipper hypeClipper1;
     HypeClipper hypeClipper2;
@@ -160,3 +162,5 @@ private:
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (JuggernautAudioProcessor)
 };
+
+}

@@ -15,27 +15,29 @@
 #include "BandSelector.h"
 #include "../State/EQState.h"
 
+namespace Juggernaut{
+
 //==============================================================================
 /**
-*/
+ */
 class ParaNormalComponent  : public juce::Component,
-                            public juce::ChangeListener
+public juce::ChangeListener
 {
-public:
+    public:
     static constexpr int numBands = 3;
     
     ParaNormalComponent(
-            JuggernautAudioProcessor&, int componentIdx);
+                        JuggernautAudioProcessor&, int componentIdx);
     ~ParaNormalComponent() override;
-
+    
     //==============================================================================
     void paint (juce::Graphics&) override;
     void resized() override;
     
     // listen to processor for loading saved states
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
-
-private:
+    
+    private:
     // This reference is provided as a quick way for your editor to
     // access the processor object that created it.
     JuggernautAudioProcessor& audioProcessor;
@@ -46,13 +48,13 @@ private:
     //==============================================================
     // UI components
     //==============================================================
-
+    
     EQDrawingArea eqDrawingArea;
-
+    
     TouchBand qBand {
         TouchBand::Direction::UpDown
     };
-
+    
     TouchBand gainBand {
         TouchBand::Direction::UpDown
     };
@@ -60,8 +62,8 @@ private:
     TouchBand frequencyBand {
         TouchBand::Direction::LeftRight
     };
-
-//    BandSelector bandSelector;
+    
+    //    BandSelector bandSelector;
     
     juce::TextButton resetButton;
     void configure_resetButton();
@@ -73,12 +75,12 @@ private:
     
     const VisualStyle::ColorSet& colourSet = VisualStyle::Palette::orange;
     
-
-
+    
+    
     //==============================================================
     // EQ state
     //==============================================================
-
+    
     int selectedBand = 1;
     
     EQState eqState;
@@ -89,18 +91,20 @@ private:
     
     // UI communication
     void setupCallbacks();
-
+    
     void setSelectedBand(int band);
-
+    
     //==============================================================
     // Interaction
     //==============================================================
-
+    
     void handleQGesture(float amount);
     void handleGainGesture(float amount);
     void handleFrequencyGesture(float amount);
     
     void resetEQ();
-
+    
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParaNormalComponent)
 };
+
+}

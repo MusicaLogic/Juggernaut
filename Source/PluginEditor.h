@@ -18,34 +18,36 @@
 #include <array>
 #include <cmath>
 
+namespace Juggernaut{
+
 //==============================================================================
 /**
-*/
+ */
 class JuggernautAudioProcessorEditor  : public juce::AudioProcessorEditor
 {
-public:
+    public:
     JuggernautAudioProcessorEditor (JuggernautAudioProcessor&);
     ~JuggernautAudioProcessorEditor() override;
-
+    
     //==============================================================================
     void paint (juce::Graphics&) override;
     void resized() override;
-
-private:
+    
+    private:
     // This reference is provided as a quick way for your editor to
     // access the processor object that created it.
     JuggernautAudioProcessor& audioProcessor;
     
     //==========================================================================
     // Upper navigation
-
+    
     juce::TextButton quickButton;
-
+    
     std::array<juce::TextButton, 5> chainButtons;
-
+    
     juce::Label inputLabel;
     juce::Label outputLabel;
-
+    
     //==========================================================================
     // Lower component area
     
@@ -55,12 +57,14 @@ private:
     
     //==========================================================================
     void configureNavigationButton(
-        juce::TextButton& button,
-        const juce::String& text);
-
+                                   juce::TextButton& button,
+                                   const juce::String& text);
+    
     void showComponent(int index);
-
+    
     //==========================================================================
-
+    
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (JuggernautAudioProcessorEditor)
 };
+
+}

@@ -21,6 +21,8 @@
 #include <array>
 #include "../UI/EQBand.h"
 
+namespace Juggernaut{
+
 //==============================================================================
 // Complete EQ state
 //==============================================================================
@@ -38,7 +40,7 @@ struct EQState
             0.707f,
             true
         },
-
+        
         EQBand
         {
             EQBandRole::middle,
@@ -48,7 +50,7 @@ struct EQState
             0.707f,
             true
         },
-
+        
         EQBand
         {
             EQBandRole::right,
@@ -60,3 +62,5 @@ struct EQState
         }
     };
 };
+
+}
